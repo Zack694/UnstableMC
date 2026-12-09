@@ -12,8 +12,8 @@ if ! command -v java >/dev/null 2>&1; then
   exit 1
 fi
 
-git config user.name >/dev/null 2>&1 || git config user.name "UnstableMC Builder"
-git config user.email >/dev/null 2>&1 || git config user.email "builder@unstablemc.local"
+git config user.name >/dev/null 2>&1 || git config --global user.name "UnstableMC Builder"
+git config user.email >/dev/null 2>&1 || git config --global user.email "builder@unstablemc.local"
 
 echo "[1/2] Applying Paper + UnstableMC patches..."
 ./gradlew applyPatches --stacktrace

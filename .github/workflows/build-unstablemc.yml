@@ -37,7 +37,10 @@ jobs:
           GRADLE_OPTS: "-Xmx5G -XX:+UseG1GC"
 
       - name: Build Mojmap Paperclip JAR
-        run: ./gradlew createMojmapPaperclipJar --stacktrace --no-daemon
+        run: |
+          export BUILD_NUMBER="${{ github.run_number }}"
+          export BUILD_STARTED_AT="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          ./gradlew createMojmapPaperclipJar --stacktrace --no-daemon
         env:
           GRADLE_OPTS: "-Xmx5G -XX:+UseG1GC"
 

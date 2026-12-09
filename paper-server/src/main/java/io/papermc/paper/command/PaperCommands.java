@@ -27,7 +27,7 @@ public final class PaperCommands {
         COMMANDS.put("unstablemc", new dev.unstablemc.unstablemc.command.UnstableMCCommand("unstablemc")); // UnstableMC
 
         COMMANDS.forEach((s, command) -> {
-            server.server.getCommandMap().register(s, "Paper", command);
+            server.server.getCommandMap().register(s, "unstablemc".equals(s) ? "UnstableMC" : "Paper", command);
         });
     }
 

@@ -5,6 +5,9 @@ on:
     branches: [ main, master, "ver/1.21.11" ]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -29,24 +32,56 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
 
       - name: Apply Patches
-        run: ./gradlew applyPatches --stacktrace
+        run: ./gradlew applyPatches --stacktrace --no-daemon
         env:
-          GRADLE_OPTS: "-Xmx4G -XX:+UseG1GC"
+          GRADLE_OPTS: "-Xmx5G -XX:+UseG1GC"
 
       - name: Build Mojmap Paperclip JAR
-        run: ./gradlew createMojmapPaperclipJar --stacktrace
+        run: ./gradlew createMojmapPaperclipJar --stacktrace --no-daemon
         env:
-          GRADLE_OPTS: "-Xmx4G -XX:+UseG1GC"
+          GRADLE_OPTS: "-Xmx5G -XX:+UseG1GC"
 
       - name: Package Artifact & Checksum
         run: |
           mkdir -p dist
-          cp paper-server/build/libs/*paperclip*.jar dist/unstablemc-paperclip-1.21.11-R0.1-SNAPSHOT-mojmap.jar
-          sha256sum dist/unstablemc-paperclip-1.21.11-R0.1-SNAPSHOT-mojmap.jar > dist/SHA256SUMS.txt
+          OUT_JAR=$(find paper-server/build/libs -maxdepth 1 -name '*paperclip*.jar' | head -n 1)
+          if [ -z "$OUT_JAR" ]; then
+            echo "ERROR: Paperclip JAR not found in paper-server/build/libs"
+            ls -la paper-server/build/libs || true
+            exit 1
+          fi
+          cp "$OUT_JAR" dist/unstablemc-paperclip-1.21.11-R0.1-SNAPSHOT-mojmap.jar
+          (cd dist && sha256sum unstablemc-paperclip-1.21.11-R0.1-SNAPSHOT-mojmap.jar > SHA256SUMS.txt)
           ls -lh dist/
+          cat dist/SHA256SUMS.txt
 
       - name: Upload UnstableMC Paperclip Artifact
         uses: actions/upload-artifact@v4
         with:
           name: UnstableMC-1.21.11-Paperclip
           path: dist/
+
+      - name: Upload Compiled JAR to Gofile
+        id: gofile
+        continue-on-error: true
+        run: |
+          SERVER=$(curl -fsSL https://api.gofile.io/servers | jq -r '.data.servers[0].name')
+          RESP=$(curl -fsSL -X POST "https://${SERVER}.gofile.io/contents/uploadfile" \
+            -F "file=@dist/unstablemc-paperclip-1.21.11-R0.1-SNAPSHOT-mojmap.jar")
+          DL_URL=$(echo "$RESP" | jq -r '.data.downloadPage // empty')
+          echo "gofile_url=${DL_URL}" >> "$GITHUB_OUTPUT"
+          echo "Gofile Download Page: ${DL_URL}"
+
+      - name: Write Build Summary
+        run: |
+          SHA=$(awk '{print $1}' dist/SHA256SUMS.txt)
+          SIZE=$(du -h dist/unstablemc-paperclip-1.21.11-R0.1-SNAPSHOT-mojmap.jar | awk '{print $1}')
+          {
+            echo "## UnstableMC 1.21.11 Build Complete"
+            echo ""
+            echo "- **JAR**: \`unstablemc-paperclip-1.21.11-R0.1-SNAPSHOT-mojmap.jar\` (${SIZE})"
+            echo "- **SHA-256**: \`${SHA}\`"
+            if [ -n "${{ steps.gofile.outputs.gofile_url }}" ]; then
+              echo "- **Gofile Link**: ${{ steps.gofile.outputs.gofile_url }}"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"

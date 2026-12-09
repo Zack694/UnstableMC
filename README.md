@@ -1,100 +1,74 @@
-Paper [![Paper Build Status](https://img.shields.io/github/actions/workflow/status/PaperMC/Paper/build.yml?branch=main)](https://github.com/PaperMC/Paper/actions)
-[![Discord](https://img.shields.io/discord/289587909051416579.svg?label=&logo=discord&logoColor=ffffff&color=7389D8&labelColor=6A7EC2)](https://discord.gg/papermc)
-[![GitHub Sponsors](https://img.shields.io/github/sponsors/papermc?label=GitHub%20Sponsors)](https://github.com/sponsors/PaperMC)
-[![Open Collective](https://img.shields.io/opencollective/all/papermc?label=OpenCollective%20Sponsors)](https://opencollective.com/papermc)
-===========
+# UnstableMC (1.21.11)
 
-The most widely used, high-performance Minecraft server that aims to fix gameplay and mechanics inconsistencies.
+[![Build UnstableMC 1.21.11 Paperclip JAR](https://github.com/Zack694/UnstableMC/actions/workflows/build-unstablemc.yml/badge.svg)](https://github.com/Zack694/UnstableMC/actions/workflows/build-unstablemc.yml)
 
+**UnstableMC** is a vanilla-parity fork of **PaperMC `ver/1.21.11`** engineered for technical Minecraft servers, high-precision redstone war machines, and smooth multiplayer performance—**without altering Vanilla mechanics or physics**.
 
-**Support and Project Discussion:**
-- [Our forums](https://forums.papermc.io/) or [Discord](https://discord.gg/papermc)
+Built from the ground up so **Cubicmetre Orbital Strike Cannons (MK5/MK6+)**, **OSC-style Orbital Arrow Cannons**, **WhiteMC Wither Cannons**, **Mob Cannons**, **Ender Pearl / Fishing Rod Stasis Chambers**, **World Eaters**, and **order-dependent redstone contraptions** work out of the box on first boot.
 
-How To (Server Admins)
-------
-Paperclip is a jar file that you can download and run just like a normal jar file.
+---
 
-Download Paper from our [downloads page](https://papermc.io/downloads/paper).
+## Zero-Setup Defaults
 
-Run the Paperclip jar directly from your server. Just like old times
+- **All Vanilla-Parity fixes, Lithium-style redstone optimizations, and safe RAM/CPU/async optimizations are ON by default** on first boot. You do **not** need to hand-edit `paper-global.yml`, `paper-world-defaults.yml`, or `spigot.yml` and restart.
+- **Only Servux / Litematica protocol support defaults to `false`** in `config/unstablemc.yml`—and can be toggled live without restarting via `/unstablemc reload`.
 
-* Documentation on using Paper: [docs.papermc.io](https://docs.papermc.io)
-* For a sneak peek at upcoming features, [see here](https://github.com/PaperMC/Paper/projects)
+---
 
-How To (Plugin Developers)
-------
-* See our API [here](paper-api)
-* See upcoming, pending, and recently added API [here](https://github.com/orgs/PaperMC/projects/2/views/4)
-* Paper API javadocs here: [papermc.io/javadocs](https://papermc.io/javadocs/)
-#### Repository (for paper-api)
-##### Maven
+## Core Features
 
-```xml
-<repository>
-    <id>papermc</id>
-    <url>https://repo.papermc.io/repository/maven-public/</url>
-</repository>
+### 1. Vanilla & War-Machine Parity (100% On By Default)
+- **Moonrise Whole-Block Collision Parity**: Inherits Paper 1.21.11 Build #116+ (`Paper#13579`), eliminating sub-block arrow/TNT/projectile clipping against whole blocks.
+- **Moonrise Stasis Chamber Fix (`Paper#12056`)**: Fixes `PLAYER_TICKET_DELAYED` so `delay-chunk-unloads-by: 0s` actually unloads in 0 ticks (fixing ender pearl & fishing rod stasis chambers and WhiteMC Wither Cannon chunk-unloading relays).
+- **Unlimited TNT Detonations Per Tick**: Removes Spigot's `max-tnt-per-tick: 100` cap so stacked orbital payloads detonate in one deterministic tick.
+- **Entity Activation Range Bypass**: Prevents Spigot EAR from throttling flying TNT, arrows, wither skulls, items, or launched mobs outside player activation radii.
+- **Technical Defaults Pre-Enabled**: `VANILLA` redstone, TNT/carpet/rail piston duplication, headless pistons, bedrock breaking, sand duping, unlimited entity collisions, global vanilla mobcaps (`per-player-mob-spawns: false`), and exact vanilla explosion raycasting (`optimize-explosions: false`).
+- **Watchdog Artillery Grace Period**: Extends Watchdog spike timeout (`180s` default) so extreme deterministic TNT ticks never cause crash-restarts.
+
+### 2. Lithium-Style Redstone & Zero-Parity-Loss Optimizations
+- **Zero-Allocation Explosion Buffers**: Reuses thread-local primitive `LongOpenHashSet` and `BlockPos.MutableBlockPos` buffers during explosion raycasting to slash GC pressure under 2,000+ TNT payloads.
+- **Client-Only Explosion Packet Cap**: Throttles redundant visual `ClientboundExplodePacket` spam per player per tick while keeping 100% of server-side explosion physics and player knockback intact.
+- **BlockState Support Cache**: Static Lithium-style full-face support lookup cache for redstone components.
+- **Bounded Async Worker Pools**: Offloads mob A* pathfinding, entity-tracking visibility checks, and mobcap counting to bounded daemon thread pools with graceful server shutdown.
+- **LZ4 Region Autosave Compression**: Faster, lower-CPU chunk saves by default.
+
+### 3. Plugin Compatibility & Opt-In Servux / Litematica
+- **100% Paper Plugin Brand Compatibility**: Compatible with **ViaVersion**, **AuthMeReloaded**, **GrimAC**, and **Vulcan** (declares compatibility with both `unstablemc:unstablemc` and `papermc:paper`).
+- **Gated Servux / Litematica EasyPlace v3 Bridge**: Strictly opt-in (`servux.enabled: false` by default). Verifies native 1.21.11 client protocol via ViaVersion before sending any `servux:*` payload so cross-version clients never disconnect.
+
+### 4. Built-In Admin Commands (`unstablemc.command.admin`)
+| Command | Description |
+| --- | --- |
+| `/unstablemc status` | Live 1m/5m/15m TPS, average MSPT, exact counts of Primed TNT, Arrows, Wither Skulls, Ender Pearls, Items, and Living Mobs, plus JVM heap and async worker counters. |
+| `/unstablemc parity` | Audits live Paper, Spigot, and UnstableMC settings across every loaded world and flags anything that breaks vanilla contraptions. |
+| `/unstablemc reload` | Live-reloads `config/unstablemc.yml` without restarting the server. |
+
+---
+
+## Documentation
+
+- [Vanilla Parity & War Machines](docs/VANILLA_PARITY.md)
+- [Performance, RAM & JVM Flags](docs/PERFORMANCE.md)
+- [Configuration Reference (`config/unstablemc.yml`)](docs/CONFIGURATION.md)
+- [Servux, Litematica & Plugin Compatibility](docs/SERVUX_LITEMATICA.md)
+- [Building UnstableMC Locally & via GitHub Actions](docs/BUILDING.md)
+
+---
+
+## Quick Start
+
+1. Download the compiled `unstablemc-paperclip-1.21.11-R0.1-SNAPSHOT-mojmap.jar` from **Actions -> Build UnstableMC 1.21.11 Paperclip JAR** (or build locally with `./scripts/build-unstablemc.sh`).
+2. Start with Java 21 LTS (Generational ZGC recommended for high-TNT spikes):
+
+```bash
+java -Xms6G -Xmx6G -XX:+UseZGC -XX:+ZGenerational -XX:+AlwaysPreTouch -XX:+DisableExplicitGC \
+  -jar unstablemc-paperclip-1.21.11-R0.1-SNAPSHOT-mojmap.jar --nogui
 ```
 
-```xml
-<dependency>
-    <groupId>io.papermc.paper</groupId>
-    <artifactId>paper-api</artifactId>
-    <version>1.21.11-R0.1-SNAPSHOT</version>
-    <scope>provided</scope>
-</dependency>
-```
-##### Gradle
-```kotlin
-repositories {
-    maven {
-        url = uri("https://repo.papermc.io/repository/maven-public/")
-    }
-}
+3. Run `/unstablemc parity` in console to verify 100% vanilla parity across all loaded worlds.
 
-dependencies {
-    compileOnly("io.papermc.paper:paper-api:1.21.11-R0.1-SNAPSHOT")
-}
+---
 
-java {
-    toolchain.languageVersion.set(JavaLanguageVersion.of(21))
-}
-```
+## Upstream Attribution
 
-How To (Compiling Jar From Source)
-------
-To compile Paper, you need JDK 21 and an internet connection.
-
-Clone this repo, run `./gradlew applyPatches`, then `./gradlew createMojmapBundlerJar` from your terminal. You can find the compiled jar in the `paper-server/build/libs` directory.
-
-To get a full list of tasks, run `./gradlew tasks`.
-
-How To (Pull Request)
-------
-See [Contributing](CONTRIBUTING.md)
-
-Old Versions (1.21.3 and below)
-------
-For branches of versions 1.8-1.21.3, please see our [archive repository](https://github.com/PaperMC/Paper-archive).
-
-Support Us
-------
-First of all, thank you for considering helping out, we really appreciate that!
-
-PaperMC has various recurring expenses, mostly related to infrastructure. Paper uses [Open Collective](https://opencollective.com/) via the [Open Source Collective fiscal host](https://opencollective.com/opensource) to manage expenses. Open Collective allows us to be extremely transparent, so you can always see how your donations are used. You can read more about financially supporting PaperMC [on our website](https://papermc.io/sponsors).
-
-You can find our collective [here](https://opencollective.com/papermc), or you can donate via GitHub Sponsors [here](https://github.com/sponsors/PaperMC), which will also go towards the collective.
-
-Special Thanks To:
--------------
-
-[![YourKit-Logo](https://www.yourkit.com/images/yklogo.png)](https://www.yourkit.com/)
-
-[YourKit](https://www.yourkit.com/), makers of the outstanding java profiler, support open source projects of all kinds with their full featured [Java](https://www.yourkit.com/java/profiler) and [.NET](https://www.yourkit.com/.net/profiler) application profilers. We thank them for granting Paper an OSS license so that we can make our software the best it can be.
-
-[<img src="https://user-images.githubusercontent.com/21148213/121807008-8ffc6700-cc52-11eb-96a7-2f6f260f8fda.png" alt="" width="150">](https://www.jetbrains.com)
-
-[JetBrains](https://www.jetbrains.com/), creators of the IntelliJ IDEA, supports Paper with one of their [Open Source Licenses](https://www.jetbrains.com/opensource/). IntelliJ IDEA is the recommended IDE for working with Paper, and most of the Paper team uses it.
-
-All our sponsors!  
-[![Sponsor Image](https://raw.githubusercontent.com/PaperMC/papermc.io/data/sponsors.png)](https://papermc.io/sponsors)
+UnstableMC is forked from [PaperMC/Paper](https://github.com/PaperMC/Paper) (`ver/1.21.11`, base commit `c5eb079`). All upstream PaperMC licenses apply.

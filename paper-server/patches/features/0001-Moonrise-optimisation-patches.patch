@@ -24612,7 +24612,7 @@ index b6d96f521929feddd2176fd93eef77f0af33e865..93845d083dc7fce80069bc279207ef43
          return this.upgradeChunkTag(tag, -1, getChunkDataFixContextTag(this.level.getTypeKey(), this.generator().getTypeNameForDataFixer()), this.level); // CraftBukkit
      }
  
-@@ -982,23 +672,66 @@ public class ChunkMap extends SimpleRegionStorage implements ChunkHolder.PlayerP
+@@ -982,23 +672,74 @@ public class ChunkMap extends SimpleRegionStorage implements ChunkHolder.PlayerP
          return compoundTag;
      }
  
@@ -24639,10 +24639,18 @@ index b6d96f521929feddd2176fd93eef77f0af33e865..93845d083dc7fce80069bc279207ef43
 +        for (int i = 0; i < len; ++i) {
 +            // Paper start - PlayerNaturallySpawnCreaturesEvent
 +            com.destroystokyo.paper.event.entity.PlayerNaturallySpawnCreaturesEvent event = raw[i].playerNaturallySpawnedEvent;
-+            if (event == null || event.isCancelled()) {
++            final int spawnRadius;
++            if (event != null) {
++                if (event.isCancelled()) {
++                    continue;
++                }
++                spawnRadius = event.getSpawnRadius();
++            } else if (!dev.unstablemc.unstablemc.perf.UnstableMCEventFastPath.hasPlayerNaturallySpawnCreaturesListeners && raw[i].unstablemc$naturalSpawnRange >= 0) {
++                spawnRadius = raw[i].unstablemc$naturalSpawnRange;
++            } else {
 +                continue;
 +            }
-+            double blockRange = (double) ((event.getSpawnRadius() << 4) * (event.getSpawnRadius() << 4));
++            double blockRange = (double) ((spawnRadius << 4) * (spawnRadius << 4));
 +            if (chunkMap.playerIsCloseEnoughForSpawning(raw[i], chunkPos, blockRange)) {
 +                // Paper end - PlayerNaturallySpawnCreaturesEvent
 +                return true;
@@ -27067,13 +27075,14 @@ index b1f60ef5e69c4f85eea5de42288d80fbda569ef6..1776f98636ca53a7cdbd160fbf6c2252
      private static final Logger LOGGER = LogUtils.getLogger();
      private static final int NEUTRAL_MOB_DEATH_NOTIFICATION_RADII_XZ = 32;
      private static final int NEUTRAL_MOB_DEATH_NOTIFICATION_RADII_Y = 10;
-@@ -428,6 +428,36 @@ public class ServerPlayer extends Player {
+@@ -428,6 +428,37 @@ public class ServerPlayer extends Player {
      public com.destroystokyo.paper.event.entity.@Nullable PlayerNaturallySpawnCreaturesEvent playerNaturallySpawnedEvent; // Paper - PlayerNaturallySpawnCreaturesEvent
      public org.bukkit.event.player.PlayerQuitEvent.@Nullable QuitReason quitReason = null; // Paper - Add API for quit reason; there are a lot of changes to do if we change all methods leading to the event
  
 +    // Paper start - rewrite chunk system
 +    private ca.spottedleaf.moonrise.patches.chunk_system.player.RegionizedPlayerChunkLoader.PlayerChunkLoaderData chunkLoader;
 +    private final ca.spottedleaf.moonrise.patches.chunk_system.player.RegionizedPlayerChunkLoader.ViewDistanceHolder viewDistanceHolder = new ca.spottedleaf.moonrise.patches.chunk_system.player.RegionizedPlayerChunkLoader.ViewDistanceHolder();
++    public byte unstablemc$naturalSpawnRange = -1; // UnstableMC - Zero-alloc PlayerNaturallySpawnCreaturesEvent fast path
 +
 +    @Override
 +    public final boolean moonrise$isRealPlayer() {
@@ -28665,7 +28674,7 @@ index d7f71ef3631c39b440c6576789de4f24459b2df7..34ef15867759ebc7296256a6d5ec286e
      }
  
      public int countPlayerPassengers() {
-@@ -4473,77 +4712,126 @@ public abstract class Entity implements SyncedDataHolder, DebugValueSource, Name
+@@ -4473,77 +4712,183 @@ public abstract class Entity implements SyncedDataHolder, DebugValueSource, Name
          return Mth.lerp(partialTick, this.yRotO, this.yRot);
      }
  
@@ -28716,27 +28725,33 @@ index d7f71ef3631c39b440c6576789de4f24459b2df7..34ef15867759ebc7296256a6d5ec286e
 -                                // CraftBukkit end
 -                            }
 -                        }
-+        final AABB boundingBox = this.getBoundingBox().deflate(1.0E-3);
-+
 +        final Level world = this.level;
 +        final int minSection = ca.spottedleaf.moonrise.common.util.WorldUtil.getMinSection(world);
++        final int maxSection = ca.spottedleaf.moonrise.common.util.WorldUtil.getMaxSection(world);
 +
-+        final int minBlockX = Mth.floor(boundingBox.minX);
-+        final int minBlockY = Math.max((minSection << 4), Mth.floor(boundingBox.minY));
-+        final int minBlockZ = Mth.floor(boundingBox.minZ);
++        // UnstableMC start - Zero-alloc primitive bounds, section air early-out, and 1x1 chunk fast-path
++        final boolean useZeroAllocFastPath = dev.unstablemc.unstablemc.UnstableMCConfig.zeroAllocFluidPushChecks;
++        final AABB entityBox = this.getBoundingBox();
++        final double bbMinX = entityBox.minX + 1.0E-3;
++        final double bbMinY = entityBox.minY + 1.0E-3;
++        final double bbMinZ = entityBox.minZ + 1.0E-3;
++        final double bbMaxX = entityBox.maxX - 1.0E-3;
++        final double bbMaxY = entityBox.maxY - 1.0E-3;
++        final double bbMaxZ = entityBox.maxZ - 1.0E-3;
++
++        final int minBlockX = Mth.floor(bbMinX);
++        final int minBlockY = Math.max((minSection << 4), Mth.floor(bbMinY));
++        final int minBlockZ = Mth.floor(bbMinZ);
 +
 +        // note: bounds are exclusive in Vanilla, so we subtract 1 - our loop expects bounds to be inclusive
-+        final int maxBlockX = Mth.ceil(boundingBox.maxX) - 1;
-+        final int maxBlockY = Math.min((ca.spottedleaf.moonrise.common.util.WorldUtil.getMaxSection(world) << 4) | 15, Mth.ceil(boundingBox.maxY) - 1);
-+        final int maxBlockZ = Mth.ceil(boundingBox.maxZ) - 1;
++        final int maxBlockX = Mth.ceil(bbMaxX) - 1;
++        final int maxBlockY = Math.min((maxSection << 4) | 15, Mth.ceil(bbMaxY) - 1);
++        final int maxBlockZ = Mth.ceil(bbMaxZ) - 1;
 +
-+        final boolean isPushable = this.isPushedByFluid();
-+        final BlockPos.MutableBlockPos mutablePos = new BlockPos.MutableBlockPos();
-+
-+        Vec3 pushVector = Vec3.ZERO;
-+        double totalPushes = 0.0;
-+        double maxHeightDiff = 0.0;
-+        boolean inFluid = false;
++        if (useZeroAllocFastPath && (minBlockX > maxBlockX || minBlockY > maxBlockY || minBlockZ > maxBlockZ)) {
++            this.fluidHeight.put(fluid, 0.0);
++            return false;
++        }
 +
 +        final int minChunkX = minBlockX >> 4;
 +        final int maxChunkX = maxBlockX >> 4;
@@ -28746,30 +28761,81 @@ index d7f71ef3631c39b440c6576789de4f24459b2df7..34ef15867759ebc7296256a6d5ec286e
 +
 +        final net.minecraft.world.level.chunk.ChunkSource chunkSource = world.getChunkSource();
 +
-+        final int chunkLenX = maxChunkX - minChunkX + 1;
-+        // chunk index = (x - minX) + (maxX-minX+1)*(z - minZ)
-+        //             = x + (maxX-minX+1)*z - (minX + (maxX-minX+1)*minZ)
-+        final int chunkOffset = -(minChunkX + chunkLenX*minChunkZ);
-+        //             = x + (maxX-minX+1)*z + chunkOffset
-+        final net.minecraft.world.level.chunk.LevelChunkSection[][] sections = new net.minecraft.world.level.chunk.LevelChunkSection[chunkLenX * (maxChunkZ - minChunkZ + 1)][];
++        final int minSectionIdx = (minBlockY >> 4) - minSection;
++        final int maxSectionIdx = (maxBlockY >> 4) - minSection;
 +
-+        // init chunks
-+        for (int currChunkZ = minChunkZ; currChunkZ <= maxChunkZ; ++currChunkZ) {
-+            for (int currChunkX = minChunkX; currChunkX <= maxChunkX; ++currChunkX) {
-+                sections[currChunkX + chunkLenX*currChunkZ + chunkOffset] = chunkSource.getChunk(currChunkX, currChunkZ, net.minecraft.world.level.chunk.status.ChunkStatus.FULL, false).getSections();
++        final net.minecraft.world.level.chunk.LevelChunkSection[] singleSections;
++        final net.minecraft.world.level.chunk.LevelChunkSection[][] sections;
++        final int chunkLenX = maxChunkX - minChunkX + 1;
++        final int chunkOffset = -(minChunkX + chunkLenX * minChunkZ);
++
++        if (useZeroAllocFastPath && minChunkX == maxChunkX && minChunkZ == maxChunkZ) {
++            singleSections = chunkSource.getChunk(minChunkX, minChunkZ, net.minecraft.world.level.chunk.status.ChunkStatus.FULL, false).getSections();
++            sections = null;
++            boolean anyNonAir = false;
++            for (int secIdx = minSectionIdx; secIdx <= maxSectionIdx; ++secIdx) {
++                if (!singleSections[secIdx].hasOnlyAir()) {
++                    anyNonAir = true;
++                    break;
++                }
++            }
++            if (!anyNonAir) {
++                this.fluidHeight.put(fluid, 0.0);
++                return false;
++            }
++        } else {
++            singleSections = null;
++            sections = new net.minecraft.world.level.chunk.LevelChunkSection[chunkLenX * (maxChunkZ - minChunkZ + 1)][];
++            boolean anyNonAir = !useZeroAllocFastPath;
++            for (int currChunkZ = minChunkZ; currChunkZ <= maxChunkZ; ++currChunkZ) {
++                for (int currChunkX = minChunkX; currChunkX <= maxChunkX; ++currChunkX) {
++                    final net.minecraft.world.level.chunk.LevelChunkSection[] chunkSections = chunkSource.getChunk(currChunkX, currChunkZ, net.minecraft.world.level.chunk.status.ChunkStatus.FULL, false).getSections();
++                    sections[currChunkX + chunkLenX * currChunkZ + chunkOffset] = chunkSections;
++                    if (!anyNonAir) {
++                        for (int secIdx = minSectionIdx; secIdx <= maxSectionIdx; ++secIdx) {
++                            if (!chunkSections[secIdx].hasOnlyAir()) {
++                                anyNonAir = true;
++                                break;
++                            }
++                        }
++                    }
++                }
++            }
++            if (!anyNonAir) {
++                this.fluidHeight.put(fluid, 0.0);
++                return false;
 +            }
 +        }
 +
++        final boolean isPushable = this.isPushedByFluid();
++        BlockPos.MutableBlockPos mutablePos = useZeroAllocFastPath ? null : new BlockPos.MutableBlockPos();
++
++        Vec3 pushVector = Vec3.ZERO;
++        double totalPushes = 0.0;
++        double maxHeightDiff = 0.0;
++        boolean inFluid = false;
++
 +        for (int currX = minBlockX; currX <= maxBlockX; ++currX) {
 +            for (int currY = minBlockY; currY <= maxBlockY; ++currY) {
++                final int secIdx = (currY >> 4) - minSection;
++                final int xAnd15 = currX & 15;
++                final int yShift = (currY & 15) << 8;
 +                for (int currZ = minBlockZ; currZ <= maxBlockZ; ++currZ) {
-+                    final FluidState fluidState = sections[(currX >> 4) + chunkLenX*(currZ >> 4) + chunkOffset][(currY >> 4) - minSection]
-+                        .states.get((currX & 15) | ((currZ & 15) << 4) | ((currY & 15) << 8)).getFluidState();
++                    final net.minecraft.world.level.chunk.LevelChunkSection section = singleSections != null
++                        ? singleSections[secIdx]
++                        : sections[(currX >> 4) + chunkLenX * (currZ >> 4) + chunkOffset][secIdx];
++                    if (useZeroAllocFastPath && section.hasOnlyAir()) {
++                        continue;
++                    }
++                    final FluidState fluidState = section.states.get(xAnd15 | ((currZ & 15) << 4) | yShift).getFluidState();
 +
 +                    if (fluidState.isEmpty() || !fluidState.is(fluid)) {
 +                        continue;
 +                    }
 +
++                    if (mutablePos == null) {
++                        mutablePos = new BlockPos.MutableBlockPos();
++                    }
 +                    mutablePos.set(currX, currY, currZ);
 +
 +                    // CraftBukkit start - store last lava contact location
@@ -28779,7 +28845,7 @@ index d7f71ef3631c39b440c6576789de4f24459b2df7..34ef15867759ebc7296256a6d5ec286e
 +                    // CraftBukkit end
 +
 +                    final double height = (double)((float)currY + fluidState.getHeight(world, mutablePos));
-+                    final double diff = height - boundingBox.minY;
++                    final double diff = height - bbMinY;
 +
 +                    if (diff < 0.0) {
 +                        continue;

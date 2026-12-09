@@ -1,9 +1,12 @@
 --- a/net/minecraft/world/level/redstone/DefaultRedstoneWireEvaluator.java
 +++ b/net/minecraft/world/level/redstone/DefaultRedstoneWireEvaluator.java
-@@ -18,7 +_,16 @@
+@@ -18,7 +_,18 @@
      @Override
      public void updatePowerStrength(Level level, BlockPos pos, BlockState state, @Nullable Orientation orientation, boolean updateShape) {
-         int i = this.calculateTargetStrength(level, pos);
+-        int i = this.calculateTargetStrength(level, pos);
++        int i = dev.unstablemc.unstablemc.UnstableMCConfig.fastWirePowerLookup
++            ? dev.unstablemc.unstablemc.perf.UnstableMCRedstoneFastPath.calculateTargetStrength(this.wireBlock, level, pos)
++            : this.calculateTargetStrength(level, pos); // UnstableMC - Lithium-style zero-alloc fast wire power lookup
 -        if (state.getValue(RedStoneWireBlock.POWER) != i) {
 +        // CraftBukkit start
 +        int oldPower = state.getValue(RedStoneWireBlock.POWER);

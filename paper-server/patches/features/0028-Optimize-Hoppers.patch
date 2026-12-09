@@ -605,7 +605,7 @@ index dbd03aa40f69522bc197ecaab88f53fd8bb6d7a9..12f8105d6b12c5d63cb6e5e79435c7fd
      public static boolean addItem(Container container, ItemEntity item) {
          boolean flag = false;
          // CraftBukkit start
-+        if (org.bukkit.event.inventory.InventoryPickupItemEvent.getHandlerList().getRegisteredListeners().length > 0) { // Paper - optimize hoppers
++        if (dev.unstablemc.unstablemc.perf.UnstableMCEventFastPath.hasInventoryPickupItemListeners) { // Paper - optimize hoppers // UnstableMC - Zero-alloc InventoryPickupItemEvent fast path
          org.bukkit.event.inventory.InventoryPickupItemEvent event = new org.bukkit.event.inventory.InventoryPickupItemEvent(
 -            container.getOwner().getInventory(), (org.bukkit.entity.Item) item.getBukkitEntity()
 +            getInventory(container), (org.bukkit.entity.Item) item.getBukkitEntity() // Paper - Perf: Optimize Hoppers; use getInventory() to avoid snapshot creation

@@ -18,7 +18,7 @@
                  .setValue(MovingPistonBlock.FACING, direction)
                  .setValue(MovingPistonBlock.TYPE, this.isSticky ? PistonType.STICKY : PistonType.DEFAULT);
 +            // Paper start - Fix sticky pistons and BlockPistonRetractEvent; Move empty piston retract call to fix multiple event fires
-+            if (!this.isSticky) {
++            if (!this.isSticky && dev.unstablemc.unstablemc.perf.UnstableMCEventFastPath.hasBlockPistonRetractListeners) { // UnstableMC - Zero-alloc BlockPistonRetractEvent fast path
 +                if (!new org.bukkit.event.block.BlockPistonRetractEvent(org.bukkit.craftbukkit.block.CraftBlock.at(level, pos), java.util.Collections.emptyList(), org.bukkit.craftbukkit.block.CraftBlock.notchToBlockFace(direction)).callEvent()) {
 +                    return false;
 +                }
@@ -37,7 +37,7 @@
                              && !blockState2.is(Blocks.PISTON)
                              && !blockState2.is(Blocks.STICKY_PISTON)) {
 +                        // Paper start - Fix sticky pistons and BlockPistonRetractEvent; fire BlockPistonRetractEvent for sticky pistons retracting nothing (air)
-+                        if (id == TRIGGER_CONTRACT && blockState1.isAir()) {
++                        if (id == TRIGGER_CONTRACT && blockState1.isAir() && dev.unstablemc.unstablemc.perf.UnstableMCEventFastPath.hasBlockPistonRetractListeners) { // UnstableMC - Zero-alloc BlockPistonRetractEvent fast path
 +                            if (!new org.bukkit.event.block.BlockPistonRetractEvent(org.bukkit.craftbukkit.block.CraftBlock.at(level, pos), java.util.Collections.emptyList(), org.bukkit.craftbukkit.block.CraftBlock.notchToBlockFace(direction)).callEvent()) {
 +                                return false;
 +                            }
@@ -70,11 +70,12 @@
              return false;
          } else if (state.isAir()) {
              return true;
-@@ -283,12 +_,54 @@
+@@ -283,12 +_,56 @@
              BlockState[] blockStates = new BlockState[toPush.size() + toDestroy.size()];
              Direction direction = extending ? facing : facing.getOpposite();
              int i = 0;
 +            // CraftBukkit start
++            if (extending ? dev.unstablemc.unstablemc.perf.UnstableMCEventFastPath.hasBlockPistonExtendListeners : dev.unstablemc.unstablemc.perf.UnstableMCEventFastPath.hasBlockPistonRetractListeners) { // UnstableMC - Zero-alloc piston event fast path
 +            final org.bukkit.block.Block bukkitBlock = org.bukkit.craftbukkit.block.CraftBlock.at(level, pos);
 +
 +            final List<BlockPos> moved = pistonStructureResolver.getToPush();
@@ -114,6 +115,7 @@
 +                    level.sendBlockUpdated(movedPos, Blocks.AIR.defaultBlockState(), level.getBlockState(movedPos), Block.UPDATE_ALL);
 +                }
 +                return false;
++            }
 +            }
 +            // CraftBukkit end
  

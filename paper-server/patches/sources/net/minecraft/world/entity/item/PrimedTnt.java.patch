@@ -40,7 +40,7 @@
          this.move(MoverType.SELF, this.getDeltaMovement());
          this.applyEffectsFromBlocks();
 +        // Paper start - Configurable TNT height nerf
-+        if (this.level().paperConfig().fixes.tntEntityHeightNerf.test(v -> this.getY() > v)) {
++        if (this.level().paperConfig().fixes.tntEntityHeightNerf.enabled() && this.level().paperConfig().fixes.tntEntityHeightNerf.test(v -> this.getY() > v)) { // UnstableMC - Skip lambda allocation when disabled
 +            this.discard(EntityRemoveEvent.Cause.OUT_OF_WORLD);
 +            return;
 +        }

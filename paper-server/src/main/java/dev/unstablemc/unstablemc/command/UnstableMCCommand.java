@@ -1,7 +1,6 @@
 package dev.unstablemc.unstablemc.command;
 
 import dev.unstablemc.unstablemc.UnstableMCConfig;
-import dev.unstablemc.unstablemc.async.UnstableMCAsyncExecutors;
 import dev.unstablemc.unstablemc.perf.UnstableMCEventFastPath;
 import dev.unstablemc.unstablemc.perf.UnstableMCExplosionBuffers;
 import dev.unstablemc.unstablemc.protocol.UnstableMCServuxBridge;
@@ -15,43 +14,35 @@ import net.kyori.adventure.text.format.NamedTextColor;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.item.PrimedTnt;
 import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
-import net.minecraft.world.entity.projectile.throwableitemprojectile.ThrownEnderpearl;
 import net.minecraft.world.entity.projectile.hurtingprojectile.WitherSkull;
+import net.minecraft.world.entity.projectile.throwableitemprojectile.ThrownEnderpearl;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
 import org.jetbrains.annotations.NotNull;
 
-/**
- * Built-in /unstablemc admin and technical diagnostics command:
- *   /unstablemc status - Live TPS, MSPT, artillery entity counts, heap, async workers
- *   /unstablemc parity - Live audit of Paper/Spigot/UnstableMC vanilla parity settings
- *   /unstablemc reload - Live reload of config/unstablemc.yml
- */
 public final class UnstableMCCommand extends Command {
-
-    public UnstableMCCommand(final String name) {
-        super(name);
-        this.description = "UnstableMC server diagnostics, vanilla parity auditor, and config reload";
-        this.usageMessage = "/unstablemc <status|parity|reload>";
-        this.setPermission("unstablemc.command.admin");
+    public UnstableMCCommand() {
+        super("unstablemc");
+        this.setDescription("UnstableMC status, vanilla parity audit, and config reload.");
+        this.setUsage("/unstablemc <status|parity|reload>");
+        this.setPermission("unstablemc.command");
     }
 
     @Override
-    public boolean execute(final @NotNull CommandSender sender, final @NotNull String commandLabel, final @NotNull String[] args) {
+    public boolean execute(final @NotNull CommandSender sender, final @NotNull String label, final @NotNull String[] args) {
         if (!this.testPermission(sender)) {
             return true;
         }
         if (args.length == 0) {
-            sender.sendMessage(Component.text("UnstableMC 1.21.11 — Usage: /unstablemc <status|parity|reload>", NamedTextColor.LIGHT_PURPLE));
+            sender.sendMessage(Component.text("UnstableMC 1.21.11 — usage: /unstablemc <status|parity|reload>", NamedTextColor.LIGHT_PURPLE));
             return true;
         }
-
-        final String sub = args[0].toLowerCase(Locale.ROOT);
-        switch (sub) {
+        switch (args[0].toLowerCase(Locale.ROOT)) {
             case "status" -> handleStatus(sender);
             case "parity" -> handleParity(sender);
             case "reload" -> handleReload(sender);
@@ -112,18 +103,20 @@ public final class UnstableMCCommand extends Command {
             NamedTextColor.AQUA
         ));
         sender.sendMessage(Component.text(
-            "Heap: " + usedMb + " MB / " + maxMb + " MB | Throttled client blast pkts: "
+            "Heap: " + usedMb + " MB / " + maxMb + " MB | Throttled blast pkts: "
                 + UnstableMCExplosionBuffers.TOTAL_THROTTLED_CLIENT_PACKETS.get(),
             NamedTextColor.GRAY
         ));
         sender.sendMessage(Component.text(
-            "Fast-paths: " + UnstableMCEventFastPath.getBypassedCount() + "/" + UnstableMCEventFastPath.getTotalCount()
-                + " zero-alloc events active | Zero-alloc vanish: " + (UnstableMCConfig.zeroAllocVisibilityChecks ? "ON" : "OFF")
-                + " | Lazy effects: " + (UnstableMCConfig.lazyEntityEffectBuffers ? "ON" : "OFF"),
+            "Events: " + UnstableMCEventFastPath.getBypassedCount() + "/" + UnstableMCEventFastPath.getTotalCount()
+                + " zero-alloc | Wire: " + onOff(UnstableMCConfig.fastWirePowerLookup)
+                + " | Fluids: " + onOff(UnstableMCConfig.zeroAllocFluidPushChecks)
+                + " | Hopper: " + onOff(UnstableMCConfig.smartHopperFastPath),
             NamedTextColor.GRAY
         ));
         sender.sendMessage(Component.text(
-            "Async pools: " + UnstableMCAsyncExecutors.getPoolSummary()
+            "Vanish zero-alloc: " + onOff(UnstableMCConfig.zeroAllocVisibilityChecks)
+                + " | Lazy effects: " + onOff(UnstableMCConfig.lazyEntityEffectBuffers)
                 + " | Servux: " + (UnstableMCConfig.servuxEnabled ? "ON (" + UnstableMCServuxBridge.getActiveServuxClientCount() + " clients)" : "OFF"),
             NamedTextColor.GRAY
         ));
@@ -141,6 +134,9 @@ public final class UnstableMCCommand extends Command {
         }
         if (!global.unsupportedSettings.allowPermanentBlockBreakExploits) {
             warnings.add("paper-global.yml: allow-permanent-block-break-exploits=false");
+        }
+        if (global.unsupportedSettings.compressionFormat != GlobalConfiguration.UnsupportedSettings.CompressionFormat.LZ4) {
+            warnings.add("paper-global.yml: compression-format=" + global.unsupportedSettings.compressionFormat + " (recommended LZ4)");
         }
         if (!UnstableMCConfig.disableEntityActivationRange) {
             warnings.add("unstablemc.yml: disable-entity-activation-range=false (may freeze Mob/Wither/Arrow cannons)");
@@ -167,6 +163,14 @@ public final class UnstableMCCommand extends Command {
             if (wc.collisions.maxEntityCollisions > 0 && wc.collisions.maxEntityCollisions < 10000) {
                 warnings.add(worldName + ": max-entity-collisions=" + wc.collisions.maxEntityCollisions + " (expected unlimited)");
             }
+            final int tntSaveLimit = wc.chunks.entityPerChunkSaveLimit.getOrDefault(EntityType.TNT, -1);
+            if (tntSaveLimit != -1) {
+                warnings.add(worldName + ": entity-per-chunk-save-limit.tnt=" + tntSaveLimit + " (expected -1)");
+            }
+            final int pearlSaveLimit = wc.chunks.entityPerChunkSaveLimit.getOrDefault(EntityType.ENDER_PEARL, -1);
+            if (pearlSaveLimit != -1) {
+                warnings.add(worldName + ": entity-per-chunk-save-limit.ender_pearl=" + pearlSaveLimit + " (expected -1)");
+            }
             if (!UnstableMCConfig.unlimitedTntPerTick && level.spigotConfig.maxTntTicksPerTick > 0 && level.spigotConfig.maxTntTicksPerTick < 10000) {
                 warnings.add(worldName + ": spigot max-tnt-per-tick=" + level.spigotConfig.maxTntTicksPerTick);
             }
@@ -188,11 +192,17 @@ public final class UnstableMCCommand extends Command {
     private static void handleReload(final CommandSender sender) {
         UnstableMCConfig.reload();
         sender.sendMessage(Component.text(
-            "Reloaded config/unstablemc.yml (VanillaParity=ON, LithiumRedstone="
-                + UnstableMCConfig.fastWirePowerLookup
-                + ", Servux=" + (UnstableMCConfig.servuxEnabled ? "ON" : "OFF") + ").",
+            "Reloaded config/unstablemc.yml (VanillaParity=ON, FastWire="
+                + onOff(UnstableMCConfig.fastWirePowerLookup)
+                + ", ZeroAllocFluids=" + onOff(UnstableMCConfig.zeroAllocFluidPushChecks)
+                + ", HopperFastPath=" + onOff(UnstableMCConfig.smartHopperFastPath)
+                + ", Servux=" + onOff(UnstableMCConfig.servuxEnabled) + ").",
             NamedTextColor.GREEN
         ));
+    }
+
+    private static String onOff(final boolean enabled) {
+        return enabled ? "ON" : "OFF";
     }
 
     @Override

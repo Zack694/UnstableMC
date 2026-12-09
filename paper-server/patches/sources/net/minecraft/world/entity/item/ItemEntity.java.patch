@@ -74,7 +74,7 @@
 -                this.discard();
 +            if (!this.level().isClientSide() && this.age >= this.despawnRate) { // Spigot // Paper - Alternative item-despawn-rate
 +                // CraftBukkit start - fire ItemDespawnEvent
-+                if (org.bukkit.craftbukkit.event.CraftEventFactory.callItemDespawnEvent(this).isCancelled()) {
++                if (dev.unstablemc.unstablemc.perf.UnstableMCEventFastPath.hasItemDespawnListeners && org.bukkit.craftbukkit.event.CraftEventFactory.callItemDespawnEvent(this).isCancelled()) { // UnstableMC - Zero-alloc ItemDespawnEvent fast path
 +                    this.age = 0;
 +                    return;
 +                }
@@ -117,7 +117,7 @@
  
      private static void merge(ItemEntity destinationEntity, ItemStack destinationStack, ItemEntity originEntity, ItemStack originStack) {
 +        // CraftBukkit start
-+        if (!org.bukkit.craftbukkit.event.CraftEventFactory.callItemMergeEvent(originEntity, destinationEntity)) {
++        if (dev.unstablemc.unstablemc.perf.UnstableMCEventFastPath.hasItemMergeListeners && !org.bukkit.craftbukkit.event.CraftEventFactory.callItemMergeEvent(originEntity, destinationEntity)) { // UnstableMC - Zero-alloc ItemMergeEvent fast path
 +            return;
 +        }
 +        // CraftBukkit end

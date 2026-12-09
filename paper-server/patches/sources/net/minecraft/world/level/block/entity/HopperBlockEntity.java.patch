@@ -237,7 +237,7 @@
                  }
  
                  destination.setChanged();
-@@ -337,12 +_,56 @@
+@@ -337,12 +_,60 @@
          return stack;
      }
  
@@ -262,9 +262,13 @@
      private static @Nullable Container getAttachedContainer(Level level, BlockPos pos, HopperBlockEntity blockEntity) {
 -        return getContainerAt(level, pos.relative(blockEntity.facing));
 +        // Paper start
++        if (dev.unstablemc.unstablemc.UnstableMCConfig.smartHopperFastPath && !dev.unstablemc.unstablemc.perf.UnstableMCEventFastPath.hasHopperInventorySearchListeners) { // UnstableMC - Zero-alloc Hopper fast path
++            final BlockPos.MutableBlockPos searchPosition = new BlockPos.MutableBlockPos().setWithOffset(pos, blockEntity.facing);
++            return getContainerAt(level, searchPosition);
++        }
 +        BlockPos searchPosition = pos.relative(blockEntity.facing);
 +        Container inventory = getContainerAt(level, searchPosition);
-+        if (org.bukkit.event.inventory.HopperInventorySearchEvent.getHandlerList().getRegisteredListeners().length == 0) return inventory;
++        if (!dev.unstablemc.unstablemc.perf.UnstableMCEventFastPath.hasHopperInventorySearchListeners) return inventory;
 +
 +        org.bukkit.craftbukkit.block.CraftBlock hopper = org.bukkit.craftbukkit.block.CraftBlock.at(level, pos);
 +        org.bukkit.craftbukkit.block.CraftBlock searchBlock = org.bukkit.craftbukkit.block.CraftBlock.at(level, searchPosition);
@@ -281,7 +285,7 @@
 -        return getContainerAt(level, pos, state, hopper.getLevelX(), hopper.getLevelY() + 1.0, hopper.getLevelZ());
 +        // Paper start
 +        final Container inventory = HopperBlockEntity.getContainerAt(level, pos, state, hopper.getLevelX(), hopper.getLevelY() + 1.0D, hopper.getLevelZ());
-+        if (org.bukkit.event.inventory.HopperInventorySearchEvent.getHandlerList().getRegisteredListeners().length == 0) return inventory;
++        if (!dev.unstablemc.unstablemc.perf.UnstableMCEventFastPath.hasHopperInventorySearchListeners) return inventory; // UnstableMC - Zero-alloc HopperInventorySearchEvent fast path
 +
 +        final BlockPos hopperPos = BlockPos.containing(hopper.getLevelX(), hopper.getLevelY(), hopper.getLevelZ());
 +        org.bukkit.craftbukkit.block.CraftBlock hopperBlock = org.bukkit.craftbukkit.block.CraftBlock.at(level, hopperPos);
@@ -303,4 +307,5 @@
 +        if (!level.spigotConfig.hopperCanLoadChunks && !level.hasChunkAt(pos)) return null; // Spigot
          Block block = state.getBlock();
          if (block instanceof WorldlyContainerHolder) {
-             return ((WorldlyContainerHolder)block).getContainer(state, level, pos);
+-            return ((WorldlyContainerHolder)block).getContainer(state, level, pos);
++            return ((WorldlyContainerHolder)block).getContainer(state, level, pos.immutable()); // UnstableMC - Safe immutable pos for OutputContainer when MutableBlockPos is used

@@ -65,18 +65,26 @@
      private @Nullable Item item;
      private static final int CACHE_SIZE = 256;
      private static final ThreadLocal<Object2ByteLinkedOpenHashMap<Block.ShapePairKey>> OCCLUSION_CACHE = ThreadLocal.withInitial(() -> {
-@@ -366,6 +_,27 @@
+@@ -366,6 +_,35 @@
          return state.getDrops(builder);
      }
  
 +    // Paper start - Add BlockBreakBlockEvent
 +    public static boolean dropResources(BlockState state, LevelAccessor levelAccessor, BlockPos pos, @Nullable BlockEntity blockEntity, BlockPos source) {
 +        if (levelAccessor instanceof ServerLevel serverLevel) {
++            Block block = state.getBlock(); // Paper - Properly handle xp dropping
++            if (!dev.unstablemc.unstablemc.perf.UnstableMCEventFastPath.hasBlockBreakBlockListeners) { // UnstableMC - Zero-alloc BlockBreakBlockEvent fast path
++                for (ItemStack drop : Block.getDrops(state, serverLevel, pos, blockEntity)) {
++                    popResource(serverLevel, pos, drop);
++                }
++                state.spawnAfterBreak(serverLevel, pos, ItemStack.EMPTY, false);
++                block.popExperience(serverLevel, pos, block.getExpDrop(state, serverLevel, pos, net.minecraft.world.item.ItemStack.EMPTY, true));
++                return true;
++            }
 +            List<org.bukkit.inventory.ItemStack> items = new java.util.ArrayList<>();
 +            for (ItemStack drop : Block.getDrops(state, serverLevel, pos, blockEntity)) {
 +                items.add(org.bukkit.craftbukkit.inventory.CraftItemStack.asBukkitCopy(drop));
 +            }
-+            Block block = state.getBlock(); // Paper - Properly handle xp dropping
 +            io.papermc.paper.event.block.BlockBreakBlockEvent event = new io.papermc.paper.event.block.BlockBreakBlockEvent(org.bukkit.craftbukkit.block.CraftBlock.at(levelAccessor, pos), org.bukkit.craftbukkit.block.CraftBlock.at(levelAccessor, source), items);
 +            event.setExpToDrop(block.getExpDrop(state, serverLevel, pos, net.minecraft.world.item.ItemStack.EMPTY, true)); // Paper - Properly handle xp dropping
 +            event.callEvent();

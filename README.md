@@ -18,7 +18,7 @@ Built from the ground up so **Cubicmetre Orbital Strike Cannons (MK5/MK6+)**, **
 
 ## Zero-Setup Defaults
 
-- **All Vanilla-Parity fixes, Lithium-style redstone optimizations, and safe RAM/CPU/async optimizations are ON by default** on first boot. You do **not** need to hand-edit `paper-global.yml`, `paper-world-defaults.yml`, or `spigot.yml` and restart.
+- **All Vanilla-Parity fixes, Lithium-style redstone optimizations, and zero-alloc hot-path optimizations are ON by default** on first boot. You do **not** need to hand-edit `paper-global.yml`, `paper-world-defaults.yml`, or `spigot.yml` and restart.
 - **Only Servux / Litematica protocol support defaults to `false`** in `config/unstablemc.yml`—and can be toggled live without restarting via `/unstablemc reload`.
 
 ---
@@ -33,12 +33,12 @@ Built from the ground up so **Cubicmetre Orbital Strike Cannons (MK5/MK6+)**, **
 - **Technical Defaults Pre-Enabled**: `VANILLA` redstone, TNT/carpet/rail piston duplication, headless pistons, bedrock breaking, sand duping, unlimited entity collisions, global vanilla mobcaps (`per-player-mob-spawns: false`), and exact vanilla explosion raycasting (`optimize-explosions: false`).
 - **Watchdog Artillery Grace Period**: Extends Watchdog spike timeout (`180s` default) so extreme deterministic TNT ticks never cause crash-restarts.
 
-### 2. Lithium-Style Redstone & Zero-Parity-Loss Optimizations
-- **Zero-Allocation Explosion Buffers**: Reuses thread-local primitive `LongOpenHashSet` and `BlockPos.MutableBlockPos` buffers during explosion raycasting to slash GC pressure under 2,000+ TNT payloads.
-- **Client-Only Explosion Packet Cap**: Throttles redundant visual `ClientboundExplodePacket` spam per player per tick while keeping 100% of server-side explosion physics and player knockback intact.
-- **BlockState Support Cache**: Static Lithium-style full-face support lookup cache for redstone components.
-- **Bounded Async Worker Pools**: Offloads mob A* pathfinding, entity-tracking visibility checks, and mobcap counting to bounded daemon thread pools with graceful server shutdown.
-- **LZ4 Region Autosave Compression**: Faster, lower-CPU chunk saves by default.
+### 2. Real Zero-Allocation Hot-Path & Redstone Optimizations (100% Wired)
+- **Lithium-Style Zero-Alloc Wire Lookup (`UnstableMCRedstoneFastPath`)**: Eliminates 9-13 heap `BlockPos` allocations, `Direction.Plane` iterators, duplicate `isRedstoneConductor` checks, and up to 4x redundant above-block checks per wire update while keeping 100% Vanilla update order.
+- **27 Zero-Alloc Per-Tick Event Fast-Paths (`UnstableMCEventFastPath`)**: Skips `CraftBlock`/`CraftEntity`/`AbstractList`/Event heap churn across redstone, pistons, hoppers, natural spawning, fluids, explosions, item merges/despawns, and block breaks whenever zero listeners are registered.
+- **Zero-Alloc Fluid Push Fast-Path (`Entity#updateFluidHeightAndDoFluidPushing`)**: Skips `AABB#deflate`, 2D section arrays, and block loops via primitive bounds, 1x1 chunk fast-path, and `section.hasOnlyAir()` early exits.
+- **Smart Hopper, Entity & NBT Allocation Cuts**: Zero-alloc hopper container scans, compact initial `ArrayDeque(4)` / `LongOpenHashSet(4)` / `CompoundTag(4)` buffers, lazy potion effect lists, and `CraftPlayer#canSee(Entity)` NMS visibility checks.
+- **Client-Only Explosion Packet Cap & LZ4 Autosave**: Throttles redundant visual blast packet spam (`96/tick`, always preserving player knockback) with fast LZ4 region compression.
 
 ### 3. Plugin Compatibility & Opt-In Servux / Litematica
 - **100% Paper Plugin Brand Compatibility**: Compatible with **ViaVersion**, **AuthMeReloaded**, **GrimAC**, and **Vulcan** (declares compatibility with both `unstablemc:unstablemc` and `papermc:paper`).
@@ -47,7 +47,7 @@ Built from the ground up so **Cubicmetre Orbital Strike Cannons (MK5/MK6+)**, **
 ### 4. Built-In Admin Commands (`unstablemc.command.admin`)
 | Command | Description |
 | --- | --- |
-| `/unstablemc status` | Live 1m/5m/15m TPS, average MSPT, exact counts of Primed TNT, Arrows, Wither Skulls, Ender Pearls, Items, and Living Mobs, plus JVM heap and async worker counters. |
+| `/unstablemc status` | Live 1m/5m/15m TPS, average MSPT, exact counts of Primed TNT, Arrows, Wither Skulls, Ender Pearls, Items, and Living Mobs, plus JVM heap, 27 zero-alloc event fast-paths, and wire/fluid/hopper optimization counters. |
 | `/unstablemc parity` | Audits live Paper, Spigot, and UnstableMC settings across every loaded world and flags anything that breaks vanilla contraptions. |
 | `/unstablemc reload` | Live-reloads `config/unstablemc.yml` without restarting the server. |
 

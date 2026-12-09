@@ -681,7 +681,7 @@ index 768adc0205a2ec5221045c9c2ca0fdeec9f734b6..e82bb8f2d2b0e771dc371fd7e709116e
 +
 +        if (!this.level().isClientSide() && this.age >= this.despawnRate) {// Paper - Alternative item-despawn-rate
 +            // CraftBukkit start - fire ItemDespawnEvent
-+            if (org.bukkit.craftbukkit.event.CraftEventFactory.callItemDespawnEvent(this).isCancelled()) {
++            if (dev.unstablemc.unstablemc.perf.UnstableMCEventFastPath.hasItemDespawnListeners && org.bukkit.craftbukkit.event.CraftEventFactory.callItemDespawnEvent(this).isCancelled()) { // UnstableMC - Zero-alloc ItemDespawnEvent fast path
 +                this.age = 0;
 +                return;
 +            }

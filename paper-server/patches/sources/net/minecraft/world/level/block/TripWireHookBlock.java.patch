@@ -22,7 +22,7 @@
              if (i > 0) {
                  BlockPos blockPosx = pos.relative(direction, i);
 +                // Paper start - Call BlockRedstoneEvent
-+                if (wasPowered != willBePowered) {
++                if (wasPowered != willBePowered && dev.unstablemc.unstablemc.perf.UnstableMCEventFastPath.hasBlockRedstoneListeners) { // UnstableMC - Zero-alloc BlockRedstoneEvent fast path
 +                    int newCurrent = willBePowered ? 15 : 0;
 +                    org.bukkit.event.block.BlockRedstoneEvent event = new org.bukkit.event.block.BlockRedstoneEvent(
 +                        org.bukkit.craftbukkit.block.CraftBlock.at(level, blockPosx), wasPowered ? 15 : 0, newCurrent
@@ -40,7 +40,7 @@
 +                } // Paper - Call BlockRedstoneEvent
 +            }
 +            // Paper start - Call BlockRedstoneEvent
-+            if (wasPowered != willBePowered) {
++            if (wasPowered != willBePowered && dev.unstablemc.unstablemc.perf.UnstableMCEventFastPath.hasBlockRedstoneListeners) { // UnstableMC - Zero-alloc BlockRedstoneEvent fast path
 +                int newCurrent = willBePowered ? 15 : 0;
 +                org.bukkit.event.block.BlockRedstoneEvent event = new org.bukkit.event.block.BlockRedstoneEvent(
 +                    org.bukkit.craftbukkit.block.CraftBlock.at(level, pos), wasPowered ? 15 : 0, newCurrent

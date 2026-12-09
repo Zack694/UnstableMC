@@ -7,44 +7,33 @@ import java.util.logging.Logger;
 import org.bukkit.configuration.file.YamlConfiguration;
 
 /**
- * Central configuration for UnstableMC (Paper 1.21.11 vanilla-parity fork).
- * All vanilla-parity fixes and safe optimizations default to ON.
- * Only Servux / Litematica protocol support defaults to OFF (opt-in).
+ * UnstableMC configuration (`config/unstablemc.yml`).
+ *
+ * Every option listed here is directly wired into active server execution paths.
+ * All vanilla-parity fixes and safe optimizations are enabled by default;
+ * Servux / Litematica protocol support defaults to false (opt-in).
  */
 public final class UnstableMCConfig {
-
     private static final Logger LOGGER = Logger.getLogger("UnstableMC");
-    private static File configFile = new File("config", "unstablemc.yml");
+    private static File configFile;
     private static YamlConfiguration config;
     private static volatile boolean initialized = false;
 
-    // 1. Vanilla & War-Machine Parity (ALL ON by default)
+    // 1. Vanilla Parity & High-Yield Engine (ALL ON by default)
     public static volatile boolean disableEntityActivationRange = true;
     public static volatile boolean fixMoonriseDelayedChunkUnload = true;
     public static volatile boolean unlimitedTntPerTick = true;
-    public static volatile boolean preserveProjectileSaveLimits = true;
-    public static volatile boolean vanillaExplosionRaycasting = true;
     public static volatile int watchdogSpikeGraceSeconds = 180;
 
-    // 2. Lithium-Style Redstone Optimizations (ALL ON by default, 100% vanilla order)
+    // 2. Lithium-Style Redstone & Hopper Optimizations (ALL ON by default, 100% vanilla order)
     public static volatile boolean fastWirePowerLookup = true;
-    public static volatile boolean blockStateSupportCache = true;
     public static volatile boolean smartHopperFastPath = true;
-    public static volatile boolean lowAllocNeighborUpdater = true;
 
-    // 3. RAM, CPU & Safe Async Optimizations (ALL ON by default)
-    public static volatile boolean zeroAllocExplosionBuffers = true;
-    public static volatile boolean airOnlyEntityMovementFastPath = true;
-    public static volatile boolean dirtyFlaggedAttributeCache = true;
-    public static volatile boolean lazyEntityBrainAllocation = true;
-    public static volatile boolean asyncPathfinding = true;
-    public static volatile int asyncPathfindingThreads = 2;
-    public static volatile boolean asyncEntityTracking = true;
-    public static volatile int asyncEntityTrackingThreads = 2;
-    public static volatile boolean asyncMobcapCounting = true;
+    // 3. RAM, GC & CPU Hot-Path Optimizations (ALL ON by default, zero-fake)
+    public static volatile boolean zeroAllocFluidPushChecks = true;
+    public static volatile boolean compactEntityMovementBuffers = true;
     public static volatile boolean clientExplosionPacketThrottling = true;
     public static volatile int clientExplosionPacketCapPerTick = 96;
-    public static volatile boolean lz4RegionCompressionDefault = true;
     public static volatile boolean eventFastPaths = true;
     public static volatile boolean zeroAllocVisibilityChecks = true;
     public static volatile boolean lazyEntityEffectBuffers = true;
@@ -83,41 +72,33 @@ public final class UnstableMCConfig {
 
         config = YamlConfiguration.loadConfiguration(configFile);
         config.options().header(
-            "UnstableMC 1.21.11 Configuration\n" +
-            "All vanilla-parity fixes and safe optimizations are enabled by default.\n" +
-            "Only Servux / Litematica protocol support defaults to false (opt-in).\n" +
+            "UnstableMC 1.21.11 Configuration
+" +
+            "All vanilla-parity fixes and safe optimizations are enabled by default.
+" +
+            "Only Servux / Litematica protocol support defaults to false (opt-in).
+" +
             "Use '/unstablemc reload' to reload safe runtime settings without restarting."
         );
 
-        setDefault("config-version", 1);
+        setDefault("config-version", 2);
+        config.set("config-version", 2);
 
         // Vanilla parity
         disableEntityActivationRange = getBoolean("vanilla-parity.disable-entity-activation-range", true);
         fixMoonriseDelayedChunkUnload = getBoolean("vanilla-parity.fix-moonrise-delayed-chunk-unload", true);
         unlimitedTntPerTick = getBoolean("vanilla-parity.unlimited-tnt-per-tick", true);
-        preserveProjectileSaveLimits = getBoolean("vanilla-parity.preserve-projectile-save-limits", true);
-        vanillaExplosionRaycasting = getBoolean("vanilla-parity.vanilla-explosion-raycasting", true);
         watchdogSpikeGraceSeconds = Math.max(60, getInt("vanilla-parity.watchdog-spike-grace-seconds", 180));
 
-        // Lithium redstone
+        // Lithium-style redstone & hoppers
         fastWirePowerLookup = getBoolean("lithium-redstone.fast-wire-power-lookup", true);
-        blockStateSupportCache = getBoolean("lithium-redstone.blockstate-support-cache", true);
         smartHopperFastPath = getBoolean("lithium-redstone.smart-hopper-fast-path", true);
-        lowAllocNeighborUpdater = getBoolean("lithium-redstone.low-alloc-neighbor-updater", true);
 
-        // Safe performance & async
-        zeroAllocExplosionBuffers = getBoolean("performance.zero-alloc-explosion-buffers", true);
-        airOnlyEntityMovementFastPath = getBoolean("performance.air-only-entity-movement-fast-path", true);
-        dirtyFlaggedAttributeCache = getBoolean("performance.dirty-flagged-attribute-cache", true);
-        lazyEntityBrainAllocation = getBoolean("performance.lazy-entity-brain-allocation", true);
-        asyncPathfinding = getBoolean("performance.async-pathfinding", true);
-        asyncPathfindingThreads = clamp(getInt("performance.async-pathfinding-threads", 2), 1, 8);
-        asyncEntityTracking = getBoolean("performance.async-entity-tracking", true);
-        asyncEntityTrackingThreads = clamp(getInt("performance.async-entity-tracking-threads", 2), 1, 8);
-        asyncMobcapCounting = getBoolean("performance.async-mobcap-counting", true);
+        // Safe performance & allocation reduction
+        zeroAllocFluidPushChecks = getBoolean("performance.zero-alloc-fluid-push-checks", true);
+        compactEntityMovementBuffers = getBoolean("performance.compact-entity-movement-buffers", true);
         clientExplosionPacketThrottling = getBoolean("performance.client-explosion-packet-throttling", true);
         clientExplosionPacketCapPerTick = Math.max(8, getInt("performance.client-explosion-packet-cap-per-tick", 96));
-        lz4RegionCompressionDefault = getBoolean("performance.lz4-region-compression-default", true);
         eventFastPaths = getBoolean("performance.event-fast-paths", true);
         zeroAllocVisibilityChecks = getBoolean("performance.zero-alloc-visibility-checks", true);
         lazyEntityEffectBuffers = getBoolean("performance.lazy-entity-effect-buffers", true);
@@ -132,15 +113,38 @@ public final class UnstableMCConfig {
         servuxEnableEntityDataProtocol = getBoolean("servux.enable-entity-data-protocol", true);
         servuxEnableHudMetadataProtocol = getBoolean("servux.enable-hud-metadata-protocol", true);
 
+        // Prune deprecated unused keys from prior builds
+        removeLegacyKey("vanilla-parity.preserve-projectile-save-limits");
+        removeLegacyKey("vanilla-parity.vanilla-explosion-raycasting");
+        removeLegacyKey("lithium-redstone.blockstate-support-cache");
+        removeLegacyKey("lithium-redstone.low-alloc-neighbor-updater");
+        removeLegacyKey("performance.zero-alloc-explosion-buffers");
+        removeLegacyKey("performance.air-only-entity-movement-fast-path");
+        removeLegacyKey("performance.dirty-flagged-attribute-cache");
+        removeLegacyKey("performance.lazy-entity-brain-allocation");
+        removeLegacyKey("performance.async-pathfinding");
+        removeLegacyKey("performance.async-pathfinding-threads");
+        removeLegacyKey("performance.async-entity-tracking");
+        removeLegacyKey("performance.async-entity-tracking-threads");
+        removeLegacyKey("performance.async-mobcap-counting");
+        removeLegacyKey("performance.lz4-region-compression-default");
+
         try {
             config.save(configFile);
         } catch (final IOException ex) {
             LOGGER.log(Level.SEVERE, "Failed to save config/unstablemc.yml", ex);
         }
 
-        dev.unstablemc.unstablemc.async.UnstableMCAsyncExecutors.ensureInitialized();
-        dev.unstablemc.unstablemc.perf.UnstableMCBlockStateCache.clear();
-        LOGGER.info("Loaded UnstableMC config (vanilla-parity=ON, lithium-redstone=ON, servux=" + (servuxEnabled ? "ON" : "OFF") + ")");
+        LOGGER.info("Loaded UnstableMC config (vanilla-parity=ON, fast-wire=" + fastWirePowerLookup
+            + ", zero-alloc-fluids=" + zeroAllocFluidPushChecks
+            + ", hopper-fastpath=" + smartHopperFastPath
+            + ", servux=" + (servuxEnabled ? "ON" : "OFF") + ")");
+    }
+
+    private static void removeLegacyKey(final String path) {
+        if (config.contains(path)) {
+            config.set(path, null);
+        }
     }
 
     private static void setDefault(final String path, final Object val) {
@@ -157,9 +161,5 @@ public final class UnstableMCConfig {
     private static int getInt(final String path, final int def) {
         setDefault(path, def);
         return config.getInt(path, def);
-    }
-
-    private static int clamp(final int value, final int min, final int max) {
-        return Math.max(min, Math.min(max, value));
     }
 }

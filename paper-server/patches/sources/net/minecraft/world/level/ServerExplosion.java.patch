@@ -38,11 +38,9 @@
      }
  
      private ExplosionDamageCalculator makeDamageCalculator(@Nullable Entity entity) {
-@@ -141,7 +_,9 @@
+@@ -141,7 +_,8 @@
                          for (float f1 = 0.3F; f > 0.0F; f -= 0.22500001F) {
--                            BlockPos blockPos = BlockPos.containing(d3, d4, d5);
-+                            final BlockPos.MutableBlockPos unstablePos = dev.unstablemc.unstablemc.UnstableMCConfig.zeroAllocExplosionBuffers ? dev.unstablemc.unstablemc.perf.UnstableMCExplosionBuffers.acquireMutablePos().set(Mth.floor(d3), Mth.floor(d4), Mth.floor(d5)) : null; // UnstableMC - Zero-alloc raycast pos
-+                            BlockPos blockPos = unstablePos != null ? unstablePos : BlockPos.containing(d3, d4, d5); // UnstableMC
+                             BlockPos blockPos = BlockPos.containing(d3, d4, d5);
                              BlockState blockState = this.level.getBlockState(blockPos);
 -                            FluidState fluidState = this.level.getFluidState(blockPos);
 +                            if (!blockState.isDestroyable()) continue; // Paper - Protect Bedrock and End Portal/Frames from being destroyed
@@ -53,8 +51,7 @@
 @@ -154,6 +_,15 @@
  
                              if (f > 0.0F && this.damageCalculator.shouldBlockExplode(this, this.level, blockPos, blockState, f)) {
--                                set.add(blockPos);
-+                                set.add(blockPos instanceof BlockPos.MutableBlockPos mutable ? mutable.immutable() : blockPos); // UnstableMC - Immutable only on hit
+                                 set.add(blockPos);
 +                                // Paper start - prevent headless pistons from forming
 +                                if (!io.papermc.paper.configuration.GlobalConfiguration.get().unsupportedSettings.allowHeadlessPistons && blockState.is(net.minecraft.world.level.block.Blocks.MOVING_PISTON)) {
 +                                    net.minecraft.world.level.block.entity.BlockEntity extension = this.level.getBlockEntity(blockPos);

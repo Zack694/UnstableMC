@@ -72,12 +72,9 @@ public final class UnstableMCConfig {
 
         config = YamlConfiguration.loadConfiguration(configFile);
         config.options().header(
-            "UnstableMC 1.21.11 Configuration
-" +
-            "All vanilla-parity fixes and safe optimizations are enabled by default.
-" +
-            "Only Servux / Litematica protocol support defaults to false (opt-in).
-" +
+            "UnstableMC 1.21.11 Configuration\n" +
+            "All vanilla-parity fixes and safe optimizations are enabled by default.\n" +
+            "Only Servux / Litematica protocol support defaults to false (opt-in).\n" +
             "Use '/unstablemc reload' to reload safe runtime settings without restarting."
         );
 

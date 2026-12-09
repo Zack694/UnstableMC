@@ -920,19 +920,19 @@
 +                                            this.lastPitch = prevPitch;
 +                                            this.hasMoved = true;
 +                                        }
-+                                        double toX = packet.hasPos ? packet.x : prevX;
-+                                        double toY = packet.hasPos ? packet.y : prevY;
-+                                        double toZ = packet.hasPos ? packet.z : prevZ;
-+                                        float toYaw = packet.hasRot ? packet.yRot : prevYaw;
-+                                        float toPitch = packet.hasRot ? packet.xRot : prevPitch;
-+                                        double delta = Mth.square(this.lastPosX - toX) + Mth.square(this.lastPosY - toY) + Mth.square(this.lastPosZ - toZ);
-+                                        float deltaAngle = Math.abs(this.lastYaw - toYaw) + Math.abs(this.lastPitch - toPitch);
-+                                        if ((delta > 1f / 256 || deltaAngle > 10f) && !this.player.isImmobile()) {
-+                                            this.lastPosX = toX;
-+                                            this.lastPosY = toY;
-+                                            this.lastPosZ = toZ;
-+                                            this.lastYaw = toYaw;
-+                                            this.lastPitch = toPitch;
++                                        double fastToX = packet.hasPos ? packet.x : prevX;
++                                        double fastToY = packet.hasPos ? packet.y : prevY;
++                                        double fastToZ = packet.hasPos ? packet.z : prevZ;
++                                        float fastToYaw = packet.hasRot ? packet.yRot : prevYaw;
++                                        float fastToPitch = packet.hasRot ? packet.xRot : prevPitch;
++                                        double fastDelta = Mth.square(this.lastPosX - fastToX) + Mth.square(this.lastPosY - fastToY) + Mth.square(this.lastPosZ - fastToZ);
++                                        float fastDeltaAngle = Math.abs(this.lastYaw - fastToYaw) + Math.abs(this.lastPitch - fastToPitch);
++                                        if ((fastDelta > 1f / 256 || fastDeltaAngle > 10f) && !this.player.isImmobile()) {
++                                            this.lastPosX = fastToX;
++                                            this.lastPosY = fastToY;
++                                            this.lastPosZ = fastToZ;
++                                            this.lastYaw = fastToYaw;
++                                            this.lastPitch = fastToPitch;
 +                                        }
 +                                    } else {
 +                                        // Reset to old location first

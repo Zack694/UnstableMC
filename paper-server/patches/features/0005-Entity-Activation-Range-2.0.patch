@@ -18,7 +18,7 @@ new file mode 100644
 index 0000000000000000000000000000000000000000..c18823746ab2edcab536cb1589b7720e3af07e0f
 --- /dev/null
 +++ b/io/papermc/paper/entity/activation/ActivationRange.java
-@@ -0,0 +1,340 @@
+@@ -0,0 +0,340 @@
 +package io.papermc.paper.entity.activation;
 +
 +import net.minecraft.core.BlockPos;
@@ -371,16 +371,24 @@ index 7656665352632fc718bea91dcfd3dd41fc436e1f..bdbc15bfbbfeae2bc5b884e300b86cb2
              this.entityTickList
                  .forEach(
                      entity -> {
-@@ -1347,12 +1348,15 @@ public class ServerLevel extends Level implements ServerEntityGetter, WorldGenLe
+@@ -1347,12 +1348,20 @@ public class ServerLevel extends Level implements ServerEntityGetter, WorldGenLe
          entity.totalEntityAge++; // Paper - age-like counter for all entities
-         profilerFiller.push(() -> BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).toString());
-         profilerFiller.incrementCounter("tickNonPassenger");
+-        profilerFiller.push(() -> BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).toString());
+-        profilerFiller.incrementCounter("tickNonPassenger");
++        // UnstableMC start - Skip capturing lambda allocation when profiler is inactive
++        final boolean profileActive = !dev.unstablemc.unstablemc.UnstableMCConfig.zeroAllocInactiveProfiler || profilerFiller != net.minecraft.util.profiling.InactiveProfiler.INSTANCE;
++        if (profileActive) {
++            profilerFiller.push(() -> BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).toString());
++            profilerFiller.incrementCounter("tickNonPassenger");
++        }
++        // UnstableMC end
 +        final boolean isActive = io.papermc.paper.entity.activation.ActivationRange.checkIfActive(entity); // Paper - EAR 2
 +        if (isActive) { // Paper - EAR 2
          entity.tick();
          entity.postTick(); // CraftBukkit
 +        } else {entity.inactiveTick();} // Paper - EAR 2
-         profilerFiller.pop();
+-        profilerFiller.pop();
++        if (profileActive) profilerFiller.pop(); // UnstableMC
  
          for (Entity entity1 : entity.getPassengers()) {
 -            this.tickPassenger(entity, entity1);
@@ -388,7 +396,7 @@ index 7656665352632fc718bea91dcfd3dd41fc436e1f..bdbc15bfbbfeae2bc5b884e300b86cb2
          }
          // Paper start - log detailed entity tick information
          } finally {
-@@ -1363,7 +1367,7 @@ public class ServerLevel extends Level implements ServerEntityGetter, WorldGenLe
+@@ -1363,7 +1372,7 @@ public class ServerLevel extends Level implements ServerEntityGetter, WorldGenLe
          // Paper end - log detailed entity tick information
      }
  
@@ -397,10 +405,17 @@ index 7656665352632fc718bea91dcfd3dd41fc436e1f..bdbc15bfbbfeae2bc5b884e300b86cb2
          if (passengerEntity.isRemoved() || passengerEntity.getVehicle() != ridingEntity) {
              passengerEntity.stopRiding();
          } else if (passengerEntity instanceof Player || this.entityTickList.contains(passengerEntity)) {
-@@ -1373,12 +1377,21 @@ public class ServerLevel extends Level implements ServerEntityGetter, WorldGenLe
+@@ -1373,12 +1382,26 @@ public class ServerLevel extends Level implements ServerEntityGetter, WorldGenLe
              ProfilerFiller profilerFiller = Profiler.get();
-             profilerFiller.push(() -> BuiltInRegistries.ENTITY_TYPE.getKey(passengerEntity.getType()).toString());
-             profilerFiller.incrementCounter("tickPassenger");
+-            profilerFiller.push(() -> BuiltInRegistries.ENTITY_TYPE.getKey(passengerEntity.getType()).toString());
+-            profilerFiller.incrementCounter("tickPassenger");
++            // UnstableMC start - Skip capturing lambda allocation when profiler is inactive
++            final boolean profileActive = !dev.unstablemc.unstablemc.UnstableMCConfig.zeroAllocInactiveProfiler || profilerFiller != net.minecraft.util.profiling.InactiveProfiler.INSTANCE;
++            if (profileActive) {
++                profilerFiller.push(() -> BuiltInRegistries.ENTITY_TYPE.getKey(passengerEntity.getType()).toString());
++                profilerFiller.incrementCounter("tickPassenger");
++            }
++            // UnstableMC end
 +            // Paper start - EAR 2
 +            if (isActive) {
              passengerEntity.rideTick();
@@ -412,7 +427,8 @@ index 7656665352632fc718bea91dcfd3dd41fc436e1f..bdbc15bfbbfeae2bc5b884e300b86cb2
 +                ridingEntity.positionRider(passengerEntity);
 +            }
 +            // Paper end - EAR 2
-             profilerFiller.pop();
+-            profilerFiller.pop();
++            if (profileActive) profilerFiller.pop(); // UnstableMC
  
              for (Entity entity : passengerEntity.getPassengers()) {
 -                this.tickPassenger(passengerEntity, entity);

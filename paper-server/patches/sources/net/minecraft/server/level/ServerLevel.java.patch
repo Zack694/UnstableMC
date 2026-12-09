@@ -461,7 +461,7 @@
      }
  
      public void resetEmptyTime() {
-@@ -813,18 +_,46 @@
+@@ -813,18 +_,56 @@
          }
      }
  
@@ -489,10 +489,20 @@
          ProfilerFiller profilerFiller = Profiler.get();
          entity.tickCount++;
 +        entity.totalEntityAge++; // Paper - age-like counter for all entities
++        // UnstableMC start - Skip capturing lambda allocation when profiler is inactive
++        final boolean profileActive = !dev.unstablemc.unstablemc.UnstableMCConfig.zeroAllocInactiveProfiler || profilerFiller != net.minecraft.util.profiling.InactiveProfiler.INSTANCE;
++        if (profileActive) {
++            profilerFiller.push(() -> BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).toString());
++            profilerFiller.incrementCounter("tickNonPassenger");
++        }
++        if (false) {
          profilerFiller.push(() -> BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).toString());
          profilerFiller.incrementCounter("tickNonPassenger");
++        }
++        // UnstableMC end
          entity.tick();
 +        entity.postTick(); // CraftBukkit
++        if (profileActive) // UnstableMC - Skip inactive profiler pop
          profilerFiller.pop();
  
          for (Entity entity1 : entity.getPassengers()) {

@@ -926,6 +926,9 @@ public class CraftEventFactory {
     }
 
     public static boolean handleMoistureChangeEvent(Level world, BlockPos pos, net.minecraft.world.level.block.state.BlockState state, @net.minecraft.world.level.block.Block.UpdateFlags int flags) {
+        if (!dev.unstablemc.unstablemc.perf.UnstableMCEventFastPath.hasMoistureChangeListeners) { // UnstableMC - Zero-alloc event fast path
+            return world.setBlock(pos, state, flags);
+        }
         CraftBlockState snapshot = CraftBlockStates.getBlockState(world, pos);
         snapshot.setData(state);
 
@@ -945,7 +948,7 @@ public class CraftEventFactory {
 
     public static boolean handleBlockSpreadEvent(LevelAccessor world, BlockPos source, BlockPos target, net.minecraft.world.level.block.state.BlockState state, @net.minecraft.world.level.block.Block.UpdateFlags int flags, boolean checkSetResult) {
         // Suppress during worldgen
-        if (!(world instanceof Level)) {
+        if (!(world instanceof Level) || !dev.unstablemc.unstablemc.perf.UnstableMCEventFastPath.hasBlockSpreadListeners) { // UnstableMC - Zero-alloc event fast path
             boolean result = world.setBlock(target, state, flags);
             return !checkSetResult || result;
         }
@@ -1292,6 +1295,9 @@ public class CraftEventFactory {
     }
 
     public static boolean handleBlockGrowEvent(Level world, BlockPos pos, net.minecraft.world.level.block.state.BlockState state, @net.minecraft.world.level.block.Block.UpdateFlags int flags) {
+        if (!dev.unstablemc.unstablemc.perf.UnstableMCEventFastPath.hasBlockGrowListeners) { // UnstableMC - Zero-alloc event fast path
+            return world.setBlock(pos, state, flags);
+        }
         CraftBlockState snapshot = CraftBlockStates.getBlockState(world, pos);
         snapshot.setData(state);
 
@@ -1511,6 +1517,9 @@ public class CraftEventFactory {
     }
 
     public static boolean callBinaryRedstoneChange(LevelAccessor level, BlockPos pos, boolean willBePowered) {
+        if (!dev.unstablemc.unstablemc.perf.UnstableMCEventFastPath.hasBlockRedstoneListeners) { // UnstableMC - Zero-alloc event fast path
+            return true;
+        }
         int oldCurrent = willBePowered ? Redstone.SIGNAL_MIN : Redstone.SIGNAL_MAX;
         int newCurrent = willBePowered ? Redstone.SIGNAL_MAX : Redstone.SIGNAL_MIN;
         return callRedstoneChange(level, pos, oldCurrent, newCurrent).getNewCurrent() == newCurrent;
@@ -1920,6 +1929,10 @@ public class CraftEventFactory {
     }
 
     public static boolean handleBlockFormEvent(Level world, BlockPos pos, net.minecraft.world.level.block.state.BlockState state, @net.minecraft.world.level.block.Block.UpdateFlags int flags, @Nullable Entity entity, boolean checkSetResult) {
+        if (!dev.unstablemc.unstablemc.perf.UnstableMCEventFastPath.hasBlockFormListeners) { // UnstableMC - Zero-alloc event fast path
+            boolean result = world.setBlock(pos, state, flags);
+            return !checkSetResult || result;
+        }
         CraftBlockState snapshot = CraftBlockStates.getBlockState(world, pos);
         snapshot.setData(state);
 

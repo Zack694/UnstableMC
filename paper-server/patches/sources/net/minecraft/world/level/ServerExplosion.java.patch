@@ -136,51 +136,58 @@
                              this.hitPlayers.put(player, vec32);
                          }
  
-@@ -214,7 +_,56 @@
+@@ -214,7 +_,65 @@
          List<ServerExplosion.StackCollector> list = new ArrayList<>();
          Util.shuffle(blocks, this.level.random);
  
-+        // CraftBukkit start
-+        Location location = CraftLocation.toBukkit(this.center, this.level);
-+        List<org.bukkit.block.Block> blockList = new ObjectArrayList<>();
-+        for (int i1 = blocks.size() - 1; i1 >= 0; i1--) {
-+            org.bukkit.block.Block bblock = org.bukkit.craftbukkit.block.CraftBlock.at(this.level, blocks.get(i1));
-+            if (!bblock.getType().isAir()) {
-+                blockList.add(bblock);
++        // CraftBukkit start - UnstableMC zero-alloc explosion event fast path
++        if (this.source != null ? dev.unstablemc.unstablemc.perf.UnstableMCEventFastPath.hasEntityExplodeListeners : dev.unstablemc.unstablemc.perf.UnstableMCEventFastPath.hasBlockExplodeListeners) {
++            Location location = CraftLocation.toBukkit(this.center, this.level);
++            List<org.bukkit.block.Block> blockList = new ObjectArrayList<>(blocks.size());
++            for (int i1 = blocks.size() - 1; i1 >= 0; i1--) {
++                org.bukkit.block.Block bblock = org.bukkit.craftbukkit.block.CraftBlock.at(this.level, blocks.get(i1));
++                if (!bblock.getType().isAir()) {
++                    blockList.add(bblock);
++                }
 +            }
-+        }
 +
-+        List<org.bukkit.block.Block> bukkitBlocks;
++            List<org.bukkit.block.Block> bukkitBlocks;
 +
-+        if (this.source != null) {
-+            org.bukkit.event.entity.EntityExplodeEvent event = CraftEventFactory.callEntityExplodeEvent(this.source, blockList, this.yield, this.getBlockInteraction());
-+            this.wasCanceled = event.isCancelled();
-+            bukkitBlocks = event.blockList();
-+            this.yield = event.getYield();
++            if (this.source != null) {
++                org.bukkit.event.entity.EntityExplodeEvent event = CraftEventFactory.callEntityExplodeEvent(this.source, blockList, this.yield, this.getBlockInteraction());
++                this.wasCanceled = event.isCancelled();
++                bukkitBlocks = event.blockList();
++                this.yield = event.getYield();
++            } else {
++                org.bukkit.block.Block block = location.getBlock();
++                org.bukkit.block.BlockState blockState = (this.damageSource.causingBlockSnapshot() != null) ? this.damageSource.causingBlockSnapshot() : block.getState();
++                org.bukkit.event.block.BlockExplodeEvent event = CraftEventFactory.callBlockExplodeEvent(block, blockState, blockList, this.yield, this.getBlockInteraction());
++                this.wasCanceled = event.isCancelled();
++                bukkitBlocks = event.blockList();
++                this.yield = event.getYield();
++            }
++
++            blocks.clear();
++            for (org.bukkit.block.Block bblock : bukkitBlocks) {
++                blocks.add(((org.bukkit.craftbukkit.block.CraftBlock) bblock).getPosition());
++            }
++
++            if (this.wasCanceled) {
++                return;
++            }
 +        } else {
-+            org.bukkit.block.Block block = location.getBlock();
-+            org.bukkit.block.BlockState blockState = (this.damageSource.causingBlockSnapshot() != null) ? this.damageSource.causingBlockSnapshot() : block.getState();
-+            org.bukkit.event.block.BlockExplodeEvent event = CraftEventFactory.callBlockExplodeEvent(block, blockState, blockList, this.yield, this.getBlockInteraction());
-+            this.wasCanceled = event.isCancelled();
-+            bukkitBlocks = event.blockList();
-+            this.yield = event.getYield();
-+        }
-+
-+        blocks.clear();
-+        for (org.bukkit.block.Block bblock : bukkitBlocks) {
-+            blocks.add(((org.bukkit.craftbukkit.block.CraftBlock) bblock).getPosition());
-+        }
-+
-+        if (this.wasCanceled) {
-+            return;
++            this.wasCanceled = false;
 +        }
 +        // CraftBukkit end
++        final boolean checkTntPrimeEvent = dev.unstablemc.unstablemc.perf.UnstableMCEventFastPath.hasTntPrimeListeners && level.getGameRules().get(GameRules.TNT_EXPLODES);
 +
          for (BlockPos blockPos : blocks) {
-+            // CraftBukkit start - TNTPrimeEvent
++            // UnstableMC start - Single getBlockState lookup + fast air skip + guarded TNTPrimeEvent
 +            BlockState state = this.level.getBlockState(blockPos);
-+            Block block = state.getBlock();
-+            if (level.getGameRules().get(GameRules.TNT_EXPLODES) && block instanceof net.minecraft.world.level.block.TntBlock) {
++            if (state.isAir()) {
++                continue;
++            }
++            if (checkTntPrimeEvent && state.getBlock() instanceof net.minecraft.world.level.block.TntBlock) {
 +                Entity sourceEntity = this.source == null ? null : this.source;
 +                BlockPos sourceBlock = sourceEntity == null ? BlockPos.containing(this.center) : null;
 +                if (!CraftEventFactory.callTNTPrimeEvent(this.level, blockPos, org.bukkit.event.block.TNTPrimeEvent.PrimeCause.EXPLOSION, sourceEntity, sourceBlock)) {
@@ -188,7 +195,9 @@
 +                    continue;
 +                }
 +            }
-+            // CraftBukkit end
++            state.onExplosionHit(this.level, blockPos, this, (itemStack, blockPos1) -> addOrAppendStack(list, itemStack, blockPos1));
++            if (false)
++            // UnstableMC end
 +
              this.level
                  .getBlockState(blockPos)
@@ -199,14 +208,14 @@
              if (this.level.random.nextInt(3) == 0 && this.level.getBlockState(blockPos).isAir() && this.level.getBlockState(blockPos.below()).isSolidRender()) {
 -                this.level.setBlockAndUpdate(blockPos, BaseFireBlock.getState(this.level, blockPos));
 +                // CraftBukkit start - Ignition by explosion
-+                if (!org.bukkit.craftbukkit.event.CraftEventFactory.callBlockIgniteEvent(this.level, blockPos, this).isCancelled()) {
++                if (!dev.unstablemc.unstablemc.perf.UnstableMCEventFastPath.hasBlockIgniteListeners || !org.bukkit.craftbukkit.event.CraftEventFactory.callBlockIgniteEvent(this.level, blockPos, this).isCancelled()) { // UnstableMC - Zero-alloc BlockIgniteEvent fast path
 +                    this.level.setBlockAndUpdate(blockPos, BaseFireBlock.getState(this.level, blockPos));
 +                }
 +                // CraftBukkit end
              }
          }
      }
-@@ -326,4 +_,86 @@
+@@ -326,4 +_,81 @@
              }
          }
      }
@@ -228,13 +237,12 @@
 +    }
 +
 +    static class CacheKey {
-+        private final Level world;
 +        private final double posX, posY, posZ;
 +        private final double minX, minY, minZ;
 +        private final double maxX, maxY, maxZ;
++        private final int cachedHashCode; // UnstableMC - Precompute hashCode for O(1) density cache lookups
 +
 +        public CacheKey(Explosion explosion, AABB aabb) {
-+            this.world = explosion.level();
 +            this.posX = explosion.center().x;
 +            this.posY = explosion.center().y;
 +            this.posZ = explosion.center().z;
@@ -244,33 +252,8 @@
 +            this.maxX = aabb.maxX;
 +            this.maxY = aabb.maxY;
 +            this.maxZ = aabb.maxZ;
-+        }
-+
-+        @Override
-+        public boolean equals(Object o) {
-+            if (this == o) return true;
-+            if (o == null || getClass() != o.getClass()) return false;
-+
-+            CacheKey cacheKey = (CacheKey) o;
-+
-+            if (Double.compare(cacheKey.posX, posX) != 0) return false;
-+            if (Double.compare(cacheKey.posY, posY) != 0) return false;
-+            if (Double.compare(cacheKey.posZ, posZ) != 0) return false;
-+            if (Double.compare(cacheKey.minX, minX) != 0) return false;
-+            if (Double.compare(cacheKey.minY, minY) != 0) return false;
-+            if (Double.compare(cacheKey.minZ, minZ) != 0) return false;
-+            if (Double.compare(cacheKey.maxX, maxX) != 0) return false;
-+            if (Double.compare(cacheKey.maxY, maxY) != 0) return false;
-+            if (Double.compare(cacheKey.maxZ, maxZ) != 0) return false;
-+            return world.equals(cacheKey.world);
-+        }
-+
-+        @Override
-+        public int hashCode() {
-+            int result;
-+            long temp;
-+            result = world.hashCode();
-+            temp = Double.doubleToLongBits(posX);
++            int result = 1;
++            long temp = Double.doubleToLongBits(posX);
 +            result = 31 * result + (int) (temp ^ (temp >>> 32));
 +            temp = Double.doubleToLongBits(posY);
 +            result = 31 * result + (int) (temp ^ (temp >>> 32));
@@ -288,7 +271,28 @@
 +            result = 31 * result + (int) (temp ^ (temp >>> 32));
 +            temp = Double.doubleToLongBits(maxZ);
 +            result = 31 * result + (int) (temp ^ (temp >>> 32));
-+            return result;
++            this.cachedHashCode = result;
++        }
++
++        @Override
++        public boolean equals(Object o) {
++            if (this == o) return true;
++            if (!(o instanceof CacheKey cacheKey)) return false;
++            if (this.cachedHashCode != cacheKey.cachedHashCode) return false;
++            return Double.compare(cacheKey.posX, posX) == 0
++                && Double.compare(cacheKey.posY, posY) == 0
++                && Double.compare(cacheKey.posZ, posZ) == 0
++                && Double.compare(cacheKey.minX, minX) == 0
++                && Double.compare(cacheKey.minY, minY) == 0
++                && Double.compare(cacheKey.minZ, minZ) == 0
++                && Double.compare(cacheKey.maxX, maxX) == 0
++                && Double.compare(cacheKey.maxY, maxY) == 0
++                && Double.compare(cacheKey.maxZ, maxZ) == 0;
++        }
++
++        @Override
++        public int hashCode() {
++            return this.cachedHashCode;
 +        }
 +    }
 +    // Paper end

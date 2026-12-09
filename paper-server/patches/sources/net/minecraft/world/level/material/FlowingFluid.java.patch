@@ -1,22 +1,24 @@
 --- a/net/minecraft/world/level/material/FlowingFluid.java
 +++ b/net/minecraft/world/level/material/FlowingFluid.java
-@@ -119,6 +_,15 @@
+@@ -119,6 +_,17 @@
                  FluidState newLiquid = this.getNewLiquid(level, blockPos, blockState);
                  Fluid type = newLiquid.getType();
                  if (fluidState1.canBeReplacedWith(level, blockPos, type, Direction.DOWN) && canHoldSpecificFluid(level, blockPos, blockState, type)) {
 +                    // CraftBukkit start
-+                    org.bukkit.block.Block source = org.bukkit.craftbukkit.block.CraftBlock.at(level, pos);
-+                    org.bukkit.event.block.BlockFromToEvent event = new org.bukkit.event.block.BlockFromToEvent(source, org.bukkit.block.BlockFace.DOWN);
-+                    level.getCraftServer().getPluginManager().callEvent(event);
++                    if (dev.unstablemc.unstablemc.perf.UnstableMCEventFastPath.hasBlockFromToListeners) { // UnstableMC - Zero-alloc BlockFromToEvent fast path
++                        org.bukkit.block.Block source = org.bukkit.craftbukkit.block.CraftBlock.at(level, pos);
++                        org.bukkit.event.block.BlockFromToEvent event = new org.bukkit.event.block.BlockFromToEvent(source, org.bukkit.block.BlockFace.DOWN);
++                        level.getCraftServer().getPluginManager().callEvent(event);
 +
-+                    if (event.isCancelled()) {
-+                        return;
++                        if (event.isCancelled()) {
++                            return;
++                        }
 +                    }
 +                    // CraftBukkit end
                      this.spreadTo(level, blockPos, blockState, Direction.DOWN, newLiquid);
                      if (this.sourceNeighborCount(level, pos) >= 3) {
                          this.spreadToSides(level, pos, fluidState, state);
-@@ -147,7 +_,18 @@
+@@ -147,7 +_,20 @@
                  Direction direction = entry.getKey();
                  FluidState fluidState1 = entry.getValue();
                  BlockPos blockPos = pos.relative(direction);
@@ -24,12 +26,14 @@
 +                final BlockState blockStateIfLoaded = level.getBlockStateIfLoaded(blockPos); // Paper - Prevent chunk loading from fluid flowing
 +                if (blockStateIfLoaded == null) continue; // Paper - Prevent chunk loading from fluid flowing
 +                // CraftBukkit start
-+                org.bukkit.block.Block source = org.bukkit.craftbukkit.block.CraftBlock.at(level, pos);
-+                org.bukkit.event.block.BlockFromToEvent event = new org.bukkit.event.block.BlockFromToEvent(source, org.bukkit.craftbukkit.block.CraftBlock.notchToBlockFace(direction));
-+                level.getCraftServer().getPluginManager().callEvent(event);
++                if (dev.unstablemc.unstablemc.perf.UnstableMCEventFastPath.hasBlockFromToListeners) { // UnstableMC - Zero-alloc BlockFromToEvent fast path
++                    org.bukkit.block.Block source = org.bukkit.craftbukkit.block.CraftBlock.at(level, pos);
++                    org.bukkit.event.block.BlockFromToEvent event = new org.bukkit.event.block.BlockFromToEvent(source, org.bukkit.craftbukkit.block.CraftBlock.notchToBlockFace(direction));
++                    level.getCraftServer().getPluginManager().callEvent(event);
 +
-+                if (event.isCancelled()) {
-+                    continue;
++                    if (event.isCancelled()) {
++                        continue;
++                    }
 +                }
 +                // CraftBukkit end
 +                this.spreadTo(level, blockPos, blockStateIfLoaded, direction, fluidState1); // Paper - Prevent chunk loading from fluid flowing
@@ -83,27 +87,31 @@
              FluidState fluidState = blockState.getFluidState();
              if (this.canMaybePassThrough(level, pos, state, direction, blockPos, blockState, fluidState)) {
                  FluidState newLiquid = this.getNewLiquid(level, blockPos, blockState);
-@@ -410,10 +_,24 @@
+@@ -410,10 +_,28 @@
              if (newLiquid.isEmpty()) {
                  fluidState = newLiquid;
                  state = Blocks.AIR.defaultBlockState();
 +                // CraftBukkit start
-+                org.bukkit.event.block.FluidLevelChangeEvent event = org.bukkit.craftbukkit.event.CraftEventFactory.callFluidLevelChangeEvent(level, pos, state);
-+                if (event.isCancelled()) {
-+                    return;
++                if (dev.unstablemc.unstablemc.perf.UnstableMCEventFastPath.hasFluidLevelChangeListeners) { // UnstableMC - Zero-alloc FluidLevelChangeEvent fast path
++                    org.bukkit.event.block.FluidLevelChangeEvent event = org.bukkit.craftbukkit.event.CraftEventFactory.callFluidLevelChangeEvent(level, pos, state);
++                    if (event.isCancelled()) {
++                        return;
++                    }
++                    state = ((org.bukkit.craftbukkit.block.data.CraftBlockData) event.getNewData()).getState();
 +                }
-+                state = ((org.bukkit.craftbukkit.block.data.CraftBlockData) event.getNewData()).getState();
 +                // CraftBukkit end
                  level.setBlock(pos, state, Block.UPDATE_ALL);
              } else if (newLiquid != fluidState) {
                  fluidState = newLiquid;
                  state = newLiquid.createLegacyBlock();
 +                // CraftBukkit start
-+                org.bukkit.event.block.FluidLevelChangeEvent event = org.bukkit.craftbukkit.event.CraftEventFactory.callFluidLevelChangeEvent(level, pos, state);
-+                if (event.isCancelled()) {
-+                    return;
++                if (dev.unstablemc.unstablemc.perf.UnstableMCEventFastPath.hasFluidLevelChangeListeners) { // UnstableMC - Zero-alloc FluidLevelChangeEvent fast path
++                    org.bukkit.event.block.FluidLevelChangeEvent event = org.bukkit.craftbukkit.event.CraftEventFactory.callFluidLevelChangeEvent(level, pos, state);
++                    if (event.isCancelled()) {
++                        return;
++                    }
++                    state = ((org.bukkit.craftbukkit.block.data.CraftBlockData) event.getNewData()).getState();
 +                }
-+                state = ((org.bukkit.craftbukkit.block.data.CraftBlockData) event.getNewData()).getState();
 +                // CraftBukkit end
                  level.setBlock(pos, state, Block.UPDATE_ALL);
                  level.scheduleTick(pos, newLiquid.getType(), spreadDelay);

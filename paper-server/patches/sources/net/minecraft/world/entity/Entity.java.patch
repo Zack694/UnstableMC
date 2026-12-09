@@ -232,7 +232,7 @@
 +    public void refreshEntityData(ServerPlayer to) {
 +        List<SynchedEntityData.DataValue<?>> list = this.entityData.packAll(); // Paper - Update EVERYTHING not just not default
 +
-+        if (to.getBukkitEntity().canSee(this.getBukkitEntity())) { // Paper
++        if (dev.unstablemc.unstablemc.UnstableMCConfig.zeroAllocVisibilityChecks ? to.getBukkitEntity().canSee(this) : to.getBukkitEntity().canSee(this.getBukkitEntity())) { // Paper // UnstableMC - Zero-alloc visibility check
 +            to.connection.send(new net.minecraft.network.protocol.game.ClientboundSetEntityDataPacket(this.getId(), list));
 +        }
 +    }
@@ -241,7 +241,7 @@
 +    // This method should only be used if the data of an entity could have become desynced
 +    // due to interactions on the client.
 +    public void resendPossiblyDesyncedEntityData(net.minecraft.server.level.ServerPlayer player) {
-+        if (player.getBukkitEntity().canSee(this.getBukkitEntity())) {
++        if (dev.unstablemc.unstablemc.UnstableMCConfig.zeroAllocVisibilityChecks ? player.getBukkitEntity().canSee(this) : player.getBukkitEntity().canSee(this.getBukkitEntity())) { // UnstableMC - Zero-alloc visibility check
 +            ServerLevel world = (net.minecraft.server.level.ServerLevel)this.level();
 +            net.minecraft.server.level.ChunkMap.TrackedEntity tracker = world == null ? null : world.getChunkSource().chunkMap.entityMap.get(this.getId());
 +            if (tracker == null) {
@@ -256,7 +256,7 @@
 +
 +    // This method allows you to specifically resend certain data accessor keys to the client
 +    public void resendPossiblyDesyncedDataValues(List<EntityDataAccessor<?>> keys, ServerPlayer to) {
-+        if (!to.getBukkitEntity().canSee(this.getBukkitEntity())) {
++        if (!(dev.unstablemc.unstablemc.UnstableMCConfig.zeroAllocVisibilityChecks ? to.getBukkitEntity().canSee(this) : to.getBukkitEntity().canSee(this.getBukkitEntity()))) { // UnstableMC - Zero-alloc visibility check
 +            return;
 +        }
 +
@@ -1321,17 +1321,18 @@
      }
  
      public int getAirSupply() {
-@@ -2713,10 +_,22 @@
+@@ -2713,10 +_,23 @@
      }
  
      public void setAirSupply(int airSupply) {
 -        this.entityData.set(DATA_AIR_SUPPLY_ID, airSupply);
-+        // CraftBukkit start
-+        org.bukkit.event.entity.EntityAirChangeEvent event = new org.bukkit.event.entity.EntityAirChangeEvent(this.getBukkitEntity(), airSupply);
-+        // Suppress during worldgen
-+        if (this.valid) {
-+            event.getEntity().getServer().getPluginManager().callEvent(event);
++        // CraftBukkit start - UnstableMC zero-alloc EntityAirChangeEvent fast path
++        if (!this.valid || !dev.unstablemc.unstablemc.perf.UnstableMCEventFastPath.hasEntityAirChangeListeners) {
++            this.entityData.set(DATA_AIR_SUPPLY_ID, airSupply);
++            return;
 +        }
++        org.bukkit.event.entity.EntityAirChangeEvent event = new org.bukkit.event.entity.EntityAirChangeEvent(this.getBukkitEntity(), airSupply);
++        event.getEntity().getServer().getPluginManager().callEvent(event);
 +        if (event.isCancelled() && this.getAirSupply() != airSupply) {
 +            this.entityData.markDirty(DATA_AIR_SUPPLY_ID);
 +            return;

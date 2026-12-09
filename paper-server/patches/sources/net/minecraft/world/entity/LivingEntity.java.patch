@@ -232,13 +232,13 @@
          }, this::clearSleepingPos);
          input.read("Brain", Codec.PASSTHROUGH).ifPresent(dynamic -> this.brain = this.makeBrain((Dynamic<?>)dynamic));
          this.lastHurtByPlayer = EntityReference.read(input, "last_hurt_by_player");
-@@ -826,15 +_,44 @@
+@@ -826,15 +_,46 @@
          this.updateDirtyEffects();
      }
  
 +    // CraftBukkit start
 +    private boolean isTickingEffects = false;
-+    private final List<ProcessableEffect> effectsToProcess = Lists.newArrayList();
++    private @Nullable List<ProcessableEffect> effectsToProcess = null; // UnstableMC - Lazy allocation saves an ArrayList per LivingEntity
 +
 +    private static class ProcessableEffect {
 +
@@ -260,6 +260,8 @@
 +
      protected void tickEffects() {
          if (this.level() instanceof ServerLevel serverLevel) {
++            // UnstableMC start - Skip HashMap iterator allocation when entity has no active potion effects
++            if (!dev.unstablemc.unstablemc.UnstableMCConfig.lazyEntityEffectBuffers || !this.activeEffects.isEmpty() || (this.effectsToProcess != null && !this.effectsToProcess.isEmpty())) {
              Iterator<Holder<MobEffect>> iterator = this.activeEffects.keySet().iterator();
  
 +            this.isTickingEffects = true; // CraftBukkit
@@ -277,22 +279,25 @@
                          iterator.remove();
                          this.onEffectsRemoved(List.of(mobEffectInstance));
                      } else if (mobEffectInstance.getDuration() % 600 == 0) {
-@@ -843,6 +_,18 @@
+@@ -843,6 +_,21 @@
                  }
              } catch (ConcurrentModificationException var6) {
              }
 +
 +            // CraftBukkit start
 +            this.isTickingEffects = false;
-+            for (ProcessableEffect effect : this.effectsToProcess) {
-+                if (effect.effect != null) {
-+                    this.addEffect(effect.effect, effect.cause);
-+                } else {
-+                    this.removeEffect(effect.type, effect.cause);
++            if (this.effectsToProcess != null && !this.effectsToProcess.isEmpty()) { // UnstableMC - Lazy effectsToProcess buffer
++                for (ProcessableEffect effect : this.effectsToProcess) {
++                    if (effect.effect != null) {
++                        this.addEffect(effect.effect, effect.cause);
++                    } else {
++                        this.removeEffect(effect.type, effect.cause);
++                    }
 +                }
++                this.effectsToProcess.clear();
 +            }
-+            this.effectsToProcess.clear();
 +            // CraftBukkit end
++            } // UnstableMC end - Skip HashMap iterator allocation when entity has no active potion effects
          } else {
              for (MobEffectInstance mobEffectInstance1 : this.activeEffects.values()) {
                  mobEffectInstance1.tickClient();
@@ -334,7 +339,7 @@
          }
      }
  
-@@ -987,23 +_,71 @@
+@@ -987,23 +_,72 @@
      }
  
      public final boolean addEffect(MobEffectInstance effectInstance) {
@@ -359,6 +364,7 @@
 +        // Paper end - Don't fire sync event during generation
 +        // org.spigotmc.AsyncCatcher.catchOp("effect add"); // Spigot // Paper - move to API
 +        if (this.isTickingEffects) {
++            if (this.effectsToProcess == null) this.effectsToProcess = new java.util.ArrayList<>(2); // UnstableMC - Lazy allocation
 +            this.effectsToProcess.add(new ProcessableEffect(effectInstance, cause));
 +            return true;
 +        }
@@ -408,7 +414,7 @@
              }
  
              effectInstance.onEffectStarted(this);
-@@ -1039,11 +_,35 @@
+@@ -1039,11 +_,36 @@
      }
  
      public final @Nullable MobEffectInstance removeEffectNoUpdate(Holder<MobEffect> effect) {
@@ -417,6 +423,7 @@
 +    }
 +    public @Nullable MobEffectInstance removeEffectNoUpdate(Holder<MobEffect> effect, EntityPotionEffectEvent.Cause cause) {
 +        if (this.isTickingEffects) {
++            if (this.effectsToProcess == null) this.effectsToProcess = new java.util.ArrayList<>(2); // UnstableMC - Lazy allocation
 +            this.effectsToProcess.add(new ProcessableEffect(effect, cause));
 +            return null;
 +        }
@@ -1573,7 +1580,7 @@
          if (!entities.isEmpty()) {
              for (Entity entity : entities) {
 +                // Paper start - entity attempt spin attack event / hidden entities - skip hidden entities
-+                if (this instanceof final ServerPlayer serverPlayer && !serverPlayer.getBukkitEntity().canSee(entity.getBukkitEntity())) {
++                if (this instanceof final ServerPlayer serverPlayer && !(dev.unstablemc.unstablemc.UnstableMCConfig.zeroAllocVisibilityChecks ? serverPlayer.getBukkitEntity().canSee(entity) : serverPlayer.getBukkitEntity().canSee(entity.getBukkitEntity()))) { // UnstableMC - Zero-alloc visibility check
 +                    ++skippedAttackedEntitiesCounter;
 +                    continue;
 +                }

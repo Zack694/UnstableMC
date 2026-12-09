@@ -7,7 +7,7 @@
 -        if (state.getValue(RedStoneWireBlock.POWER) != i) {
 +        // CraftBukkit start
 +        int oldPower = state.getValue(RedStoneWireBlock.POWER);
-+        if (oldPower != i) {
++        if (oldPower != i && dev.unstablemc.unstablemc.perf.UnstableMCEventFastPath.hasBlockRedstoneListeners) { // UnstableMC - Zero-alloc BlockRedstoneEvent fast path
 +            org.bukkit.event.block.BlockRedstoneEvent event = new org.bukkit.event.block.BlockRedstoneEvent(org.bukkit.craftbukkit.block.CraftBlock.at(level, pos), oldPower, i);
 +            level.getCraftServer().getPluginManager().callEvent(event);
 +

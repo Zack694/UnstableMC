@@ -1,12 +1,8 @@
-# Configuration Reference (`config/unstablemc.yml`)
+# UnstableMC 1.21.11 Configuration (`config/unstablemc.yml`)
 
-UnstableMC generates `config/unstablemc.yml` automatically on first startup.
+All vanilla-parity fixes and safe performance optimizations are **enabled by default** so servers get full vanilla behavior and maximum speed on first boot with zero manual edits. Only **Servux / Litematica protocol support** defaults to `false` (opt-in).
 
-- **All Vanilla-Parity & Performance toggles default to `true`.**
-- **Only `servux.enabled` defaults to `false`.**
-- Apply changes live without restarting via `/unstablemc reload`.
-
-## Default `config/unstablemc.yml`
+Use `/unstablemc reload` in-game or from console to reload safe runtime settings without restarting.
 
 ```yaml
 config-version: 1
@@ -38,6 +34,11 @@ performance:
   client-explosion-packet-throttling: true
   client-explosion-packet-cap-per-tick: 96
   lz4-region-compression-default: true
+  event-fast-paths: true
+  zero-alloc-visibility-checks: true
+  lazy-entity-effect-buffers: true
+  zero-alloc-inactive-profiler: true
+  compact-nbt-initial-capacity: true
 
 servux:
   enabled: false
@@ -48,10 +49,8 @@ servux:
   enable-hud-metadata-protocol: true
 ```
 
-## Pre-Configured Upstream Defaults
-
-On a fresh server, UnstableMC automatically sets these upstream Paper/Spigot defaults so you do not need to edit them manually:
-
-- `paper-global.yml`: `allow-piston-duplication: true`, `allow-headless-pistons: true`, `allow-permanent-block-break-exploits: true`, `allow-unsafe-end-portal-teleportation: true`, `skip-tripwire-hook-placement-validation: true`, `region-file-compression: LZ4`
-- `paper-world-defaults.yml`: `redstone-implementation: VANILLA`, `optimize-explosions: false`, `delay-chunk-unloads-by: 0s`, `max-entity-collisions: 2147483647`, `per-player-mob-spawns: false`
+## Out-of-the-Box Paper & Spigot Defaults
+UnstableMC also pre-configures Paper and Spigot defaults on brand-new servers so technical contraptions work immediately:
+- `paper-global.yml`: `allow-piston-duplication: true`, `allow-headless-pistons: true`, `allow-permanent-block-break-exploits: true`, `region-file-compression: LZ4`
+- `paper-world-defaults.yml`: `delay-chunk-unloads-by: 0s`, `redstone-implementation: VANILLA`, `optimize-explosions: false`, `per-player-mob-spawns: false`, `update-pathfinding-on-block-update: true`, `max-entity-collisions: -1`
 - `spigot.yml`: `max-tnt-per-tick: 0` (unlimited)

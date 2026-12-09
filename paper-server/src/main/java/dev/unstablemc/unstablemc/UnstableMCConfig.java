@@ -45,6 +45,11 @@ public final class UnstableMCConfig {
     public static volatile boolean clientExplosionPacketThrottling = true;
     public static volatile int clientExplosionPacketCapPerTick = 96;
     public static volatile boolean lz4RegionCompressionDefault = true;
+    public static volatile boolean eventFastPaths = true;
+    public static volatile boolean zeroAllocVisibilityChecks = true;
+    public static volatile boolean lazyEntityEffectBuffers = true;
+    public static volatile boolean zeroAllocInactiveProfiler = true;
+    public static volatile boolean compactNbtInitialCapacity = true;
 
     // 4. Gated Servux / Litematica Protocol Support (OFF by default)
     public static volatile boolean servuxEnabled = false;
@@ -113,6 +118,11 @@ public final class UnstableMCConfig {
         clientExplosionPacketThrottling = getBoolean("performance.client-explosion-packet-throttling", true);
         clientExplosionPacketCapPerTick = Math.max(8, getInt("performance.client-explosion-packet-cap-per-tick", 96));
         lz4RegionCompressionDefault = getBoolean("performance.lz4-region-compression-default", true);
+        eventFastPaths = getBoolean("performance.event-fast-paths", true);
+        zeroAllocVisibilityChecks = getBoolean("performance.zero-alloc-visibility-checks", true);
+        lazyEntityEffectBuffers = getBoolean("performance.lazy-entity-effect-buffers", true);
+        zeroAllocInactiveProfiler = getBoolean("performance.zero-alloc-inactive-profiler", true);
+        compactNbtInitialCapacity = getBoolean("performance.compact-nbt-initial-capacity", true);
 
         // Servux / Litematica (OFF by default)
         servuxEnabled = getBoolean("servux.enabled", false);

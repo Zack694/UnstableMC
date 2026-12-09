@@ -140,21 +140,23 @@
          ServerLevel level,
          MobCategory category,
          StructureManager structureManager,
-@@ -248,7 +_,19 @@
+@@ -248,7 +_,21 @@
          double distance
      ) {
          EntityType<?> entityType = data.type();
 -        return entityType.getCategory() != MobCategory.MISC
 +        // Paper start - PreCreatureSpawnEvent
-+        com.destroystokyo.paper.event.entity.PreCreatureSpawnEvent event = new com.destroystokyo.paper.event.entity.PreCreatureSpawnEvent(
-+                org.bukkit.craftbukkit.util.CraftLocation.toBukkit(pos, level),
-+                org.bukkit.craftbukkit.entity.CraftEntityType.minecraftToBukkit(entityType), org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.NATURAL
-+        );
-+        if (!event.callEvent()) {
-+            if (event.shouldAbortSpawn()) {
-+                return PreSpawnStatus.ABORT;
++        if (dev.unstablemc.unstablemc.perf.UnstableMCEventFastPath.hasPreCreatureSpawnListeners) { // UnstableMC - Zero-alloc PreCreatureSpawnEvent fast path
++            com.destroystokyo.paper.event.entity.PreCreatureSpawnEvent event = new com.destroystokyo.paper.event.entity.PreCreatureSpawnEvent(
++                    org.bukkit.craftbukkit.util.CraftLocation.toBukkit(pos, level),
++                    org.bukkit.craftbukkit.entity.CraftEntityType.minecraftToBukkit(entityType), org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.NATURAL
++            );
++            if (!event.callEvent()) {
++                if (event.shouldAbortSpawn()) {
++                    return PreSpawnStatus.ABORT;
++                }
++                return PreSpawnStatus.CANCELLED;
 +            }
-+            return PreSpawnStatus.CANCELLED;
 +        }
 +        final boolean success = entityType.getCategory() != MobCategory.MISC
 +        // Paper end - PreCreatureSpawnEvent

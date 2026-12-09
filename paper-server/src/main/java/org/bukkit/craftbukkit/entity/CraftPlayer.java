@@ -2060,6 +2060,18 @@ public class CraftPlayer extends CraftHumanEntity implements Player, PluginMessa
         return this.equals(entity) || entity.isVisibleByDefault() ^ this.invertedVisibilityEntities.containsKey(entity.getUniqueId()); // SPIGOT-7312: Can always see self
     }
 
+    // UnstableMC start - Zero-allocation NMS entity visibility check (avoids CraftEntity allocation + synchronized lock)
+    public boolean canSee(net.minecraft.world.entity.Entity entity) {
+        if (this.getHandle() == entity) {
+            return true;
+        }
+        if (this.invertedVisibilityEntities.isEmpty()) {
+            return entity.visibleByDefault;
+        }
+        return entity.visibleByDefault ^ this.invertedVisibilityEntities.containsKey(entity.getUUID());
+    }
+    // UnstableMC end
+
     public boolean canSeePlayer(UUID uuid) {
         org.bukkit.entity.Entity entity = this.getServer().getPlayer(uuid);
 

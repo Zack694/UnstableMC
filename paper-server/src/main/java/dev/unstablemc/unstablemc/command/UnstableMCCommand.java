@@ -2,6 +2,7 @@ package dev.unstablemc.unstablemc.command;
 
 import dev.unstablemc.unstablemc.UnstableMCConfig;
 import dev.unstablemc.unstablemc.async.UnstableMCAsyncExecutors;
+import dev.unstablemc.unstablemc.perf.UnstableMCEventFastPath;
 import dev.unstablemc.unstablemc.perf.UnstableMCExplosionBuffers;
 import dev.unstablemc.unstablemc.protocol.UnstableMCServuxBridge;
 import io.papermc.paper.configuration.GlobalConfiguration;
@@ -113,6 +114,12 @@ public final class UnstableMCCommand extends Command {
         sender.sendMessage(Component.text(
             "Heap: " + usedMb + " MB / " + maxMb + " MB | Throttled client blast pkts: "
                 + UnstableMCExplosionBuffers.TOTAL_THROTTLED_CLIENT_PACKETS.get(),
+            NamedTextColor.GRAY
+        ));
+        sender.sendMessage(Component.text(
+            "Fast-paths: " + UnstableMCEventFastPath.getBypassedCount() + "/" + UnstableMCEventFastPath.getTotalCount()
+                + " zero-alloc events active | Zero-alloc vanish: " + (UnstableMCConfig.zeroAllocVisibilityChecks ? "ON" : "OFF")
+                + " | Lazy effects: " + (UnstableMCConfig.lazyEntityEffectBuffers ? "ON" : "OFF"),
             NamedTextColor.GRAY
         ));
         sender.sendMessage(Component.text(

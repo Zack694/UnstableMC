@@ -76,7 +76,8 @@
              this.legacySolid = this.calculateSolid();
              this.occlusionShape = this.canOcclude ? this.owner.getOcclusionShape(this.asState()) : Shapes.empty();
 @@ -529,6 +_,11 @@
-         public boolean isSolid() {
+-        public boolean isSolid() {
++        public final boolean isSolid() { // UnstableMC - Final for C2 JIT devirtualization & inlining
              return this.legacySolid;
          }
 +        // Paper start - Protect Bedrock and End Portal/Frames from being destroyed
@@ -115,12 +116,14 @@
 @@ -632,14 +_,14 @@
          }
  
-         public PushReaction getPistonPushReaction() {
+-        public PushReaction getPistonPushReaction() {
 -            return this.pushReaction;
++        public final PushReaction getPistonPushReaction() { // UnstableMC - Final for C2 JIT devirtualization & inlining
 +            return !this.isDestroyable() ? PushReaction.BLOCK : this.pushReaction; // Paper - Protect Bedrock and End Portal/Frames from being destroyed
          }
  
-         public boolean isSolidRender() {
+-        public boolean isSolidRender() {
++        public final boolean isSolidRender() { // UnstableMC - Final for C2 JIT devirtualization & inlining
              return this.solidRender;
          }
  

@@ -868,7 +868,7 @@
                                  double verticalDelta = d4;
                                  d3 = d - this.player.getX();
                                  d4 = d1 - this.player.getY();
-@@ -1099,21 +_,101 @@
+@@ -1099,21 +_,117 @@
  
                                  d5 = d2 - this.player.getZ();
                                  d7 = d3 * d3 + d4 * d4 + d5 * d5;
@@ -910,69 +910,85 @@
 +                                }
 +                                if (allowMovement) {
 +                                    // Paper end - Add fail move event
-+                                    // CraftBukkit start - fire PlayerMoveEvent
-+                                    // Reset to old location first
-+                                    this.player.absSnapTo(prevX, prevY, prevZ, prevYaw, prevPitch);
++                                    // CraftBukkit start - fire PlayerMoveEvent (UnstableMC zero-alloc fast path when no listeners)
++                                    if (!dev.unstablemc.unstablemc.perf.UnstableMCEventFastPath.hasPlayerMoveListeners) {
++                                        if (!this.hasMoved) {
++                                            this.lastPosX = prevX;
++                                            this.lastPosY = prevY;
++                                            this.lastPosZ = prevZ;
++                                            this.lastYaw = prevYaw;
++                                            this.lastPitch = prevPitch;
++                                            this.hasMoved = true;
++                                        }
++                                        double toX = packet.hasPos ? packet.x : prevX;
++                                        double toY = packet.hasPos ? packet.y : prevY;
++                                        double toZ = packet.hasPos ? packet.z : prevZ;
++                                        float toYaw = packet.hasRot ? packet.yRot : prevYaw;
++                                        float toPitch = packet.hasRot ? packet.xRot : prevPitch;
++                                        double delta = Mth.square(this.lastPosX - toX) + Mth.square(this.lastPosY - toY) + Mth.square(this.lastPosZ - toZ);
++                                        float deltaAngle = Math.abs(this.lastYaw - toYaw) + Math.abs(this.lastPitch - toPitch);
++                                        if ((delta > 1f / 256 || deltaAngle > 10f) && !this.player.isImmobile()) {
++                                            this.lastPosX = toX;
++                                            this.lastPosY = toY;
++                                            this.lastPosZ = toZ;
++                                            this.lastYaw = toYaw;
++                                            this.lastPitch = toPitch;
++                                        }
++                                    } else {
++                                        // Reset to old location first
++                                        this.player.absSnapTo(prevX, prevY, prevZ, prevYaw, prevPitch);
 +
-+                                    org.bukkit.entity.Player player = this.getCraftPlayer();
-+                                    if (!this.hasMoved) {
-+                                        this.lastPosX = prevX;
-+                                        this.lastPosY = prevY;
-+                                        this.lastPosZ = prevZ;
-+                                        this.lastYaw = prevYaw;
-+                                        this.lastPitch = prevPitch;
-+                                        this.hasMoved = true;
-+                                    }
-+                                    Location from = new Location(player.getWorld(), this.lastPosX, this.lastPosY, this.lastPosZ, this.lastYaw, this.lastPitch); // Get the Players previous Event location.
-+                                    Location to = player.getLocation().clone(); // Start off the To location as the Players current location.
++                                        org.bukkit.entity.Player player = this.getCraftPlayer();
++                                        if (!this.hasMoved) {
++                                            this.lastPosX = prevX;
++                                            this.lastPosY = prevY;
++                                            this.lastPosZ = prevZ;
++                                            this.lastYaw = prevYaw;
++                                            this.lastPitch = prevPitch;
++                                            this.hasMoved = true;
++                                        }
++                                        Location from = new Location(player.getWorld(), this.lastPosX, this.lastPosY, this.lastPosZ, this.lastYaw, this.lastPitch);
++                                        Location to = player.getLocation(); // UnstableMC - getLocation() already allocates a fresh Location
 +
-+                                    // If the packet contains movement information then we update the To location with the correct XYZ.
-+                                    if (packet.hasPos) {
-+                                        to.setX(packet.x);
-+                                        to.setY(packet.y);
-+                                        to.setZ(packet.z);
-+                                    }
-+
-+                                    // If the packet contains look information then we update the To location with the correct Yaw & Pitch.
-+                                    if (packet.hasRot) {
-+                                        to.setYaw(packet.yRot);
-+                                        to.setPitch(packet.xRot);
-+                                    }
-+
-+                                    // Prevent 40 event-calls for less than a single pixel of movement >.>
-+                                    double delta = Mth.square(this.lastPosX - to.getX()) + Mth.square(this.lastPosY - to.getY()) + Mth.square(this.lastPosZ - to.getZ());
-+                                    float deltaAngle = Math.abs(this.lastYaw - to.getYaw()) + Math.abs(this.lastPitch - to.getPitch());
-+
-+                                    if ((delta > 1f / 256 || deltaAngle > 10f) && !this.player.isImmobile()) {
-+                                        this.lastPosX = to.getX();
-+                                        this.lastPosY = to.getY();
-+                                        this.lastPosZ = to.getZ();
-+                                        this.lastYaw = to.getYaw();
-+                                        this.lastPitch = to.getPitch();
-+
-+                                        Location oldTo = to.clone();
-+                                        PlayerMoveEvent event = new PlayerMoveEvent(player, from, to);
-+                                        this.cserver.getPluginManager().callEvent(event);
-+
-+                                        // If the event is cancelled we move the player back to their old location.
-+                                        if (event.isCancelled()) {
-+                                            this.internalTeleport(from);
-+                                            return;
++                                        if (packet.hasPos) {
++                                            to.setX(packet.x);
++                                            to.setY(packet.y);
++                                            to.setZ(packet.z);
 +                                        }
 +
-+                                        // If a Plugin has changed the To destination then we teleport the Player
-+                                        // there to avoid any 'Moved wrongly' or 'Moved too quickly' errors.
-+                                        // We only do this if the Event was not cancelled.
-+                                        if (!oldTo.equals(event.getTo()) && !event.isCancelled()) {
-+                                            this.player.getBukkitEntity().teleport(event.getTo(), PlayerTeleportEvent.TeleportCause.PLUGIN);
-+                                            return;
++                                        if (packet.hasRot) {
++                                            to.setYaw(packet.yRot);
++                                            to.setPitch(packet.xRot);
 +                                        }
 +
-+                                        // Check to see if the Players Location has some how changed during the call of the event.
-+                                        // This can happen due to a plugin teleporting the player instead of using .setTo()
-+                                        if (!from.equals(this.getCraftPlayer().getLocation()) && this.justTeleported) {
-+                                            this.justTeleported = false;
-+                                            return;
++                                        double delta = Mth.square(this.lastPosX - to.getX()) + Mth.square(this.lastPosY - to.getY()) + Mth.square(this.lastPosZ - to.getZ());
++                                        float deltaAngle = Math.abs(this.lastYaw - to.getYaw()) + Math.abs(this.lastPitch - to.getPitch());
++
++                                        if ((delta > 1f / 256 || deltaAngle > 10f) && !this.player.isImmobile()) {
++                                            this.lastPosX = to.getX();
++                                            this.lastPosY = to.getY();
++                                            this.lastPosZ = to.getZ();
++                                            this.lastYaw = to.getYaw();
++                                            this.lastPitch = to.getPitch();
++
++                                            Location oldTo = to.clone();
++                                            PlayerMoveEvent event = new PlayerMoveEvent(player, from, to);
++                                            this.cserver.getPluginManager().callEvent(event);
++
++                                            if (event.isCancelled()) {
++                                                this.internalTeleport(from);
++                                                return;
++                                            }
++
++                                            if (!oldTo.equals(event.getTo()) && !event.isCancelled()) {
++                                                this.player.getBukkitEntity().teleport(event.getTo(), PlayerTeleportEvent.TeleportCause.PLUGIN);
++                                                return;
++                                            }
++
++                                            if (!from.equals(this.getCraftPlayer().getLocation()) && this.justTeleported) {
++                                                this.justTeleported = false;
++                                                return;
++                                            }
 +                                        }
 +                                    }
 +                                    // Paper end

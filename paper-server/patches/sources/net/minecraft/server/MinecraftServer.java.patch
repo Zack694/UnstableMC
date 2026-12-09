@@ -939,12 +939,13 @@
          }
      }
  
-@@ -990,26 +_,45 @@
+@@ -990,26 +_,46 @@
      }
  
      public void tickServer(BooleanSupplier hasTimeLeft) {
 +        org.spigotmc.WatchdogThread.tick(); // Spigot
 +        dev.unstablemc.unstablemc.perf.UnstableMCExplosionBuffers.onTickStart(); // UnstableMC - Reset per-tick client explosion packet cap
++        dev.unstablemc.unstablemc.perf.UnstableMCEventFastPath.refreshPerTick(); // UnstableMC - Refresh per-tick zero-alloc event fast paths
          long nanos = Util.getNanos();
          int i = this.pauseWhenEmptySeconds() * 20;
 +        this.removeDisabledPluginsBlockingSleep(); // Paper - API to allow/disallow tick sleeping

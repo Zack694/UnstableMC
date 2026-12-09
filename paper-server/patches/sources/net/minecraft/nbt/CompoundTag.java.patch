@@ -5,7 +5,7 @@
          private static CompoundTag loadCompound(DataInput input, NbtAccounter nbtAccounter) throws IOException {
              nbtAccounter.accountBytes(48L);
 -            Map<String, Tag> map = Maps.newHashMap();
-+            it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap<String, Tag> map = new it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap<>(8, 0.8f); // Paper - Reduce memory footprint of CompoundTag
++            it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap<String, Tag> map = new it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap<>(dev.unstablemc.unstablemc.UnstableMCConfig.compactNbtInitialCapacity ? 4 : 8, 0.8f); // Paper // UnstableMC - Compact NBT RAM footprint
  
              byte b;
              while ((b = input.readByte()) != 0) {
@@ -14,7 +14,7 @@
  
      public CompoundTag() {
 -        this(new HashMap<>());
-+        this(new it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap<>(8, 0.8f)); // Paper - Reduce memory footprint of CompoundTag
++        this(new it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap<>(dev.unstablemc.unstablemc.UnstableMCConfig.compactNbtInitialCapacity ? 4 : 8, 0.8f)); // Paper // UnstableMC - Compact NBT RAM footprint
      }
  
      @Override

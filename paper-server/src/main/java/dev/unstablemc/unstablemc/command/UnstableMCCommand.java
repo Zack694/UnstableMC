@@ -26,11 +26,11 @@ import org.bukkit.command.CommandSender;
 import org.jetbrains.annotations.NotNull;
 
 public final class UnstableMCCommand extends Command {
-    public UnstableMCCommand() {
-        super("unstablemc");
-        this.setDescription("UnstableMC status, vanilla parity audit, and config reload.");
-        this.setUsage("/unstablemc <status|parity|reload>");
-        this.setPermission("unstablemc.command");
+    public UnstableMCCommand(final String name) {
+        super(name);
+        this.description = "UnstableMC server diagnostics, vanilla parity auditor, and config reload";
+        this.usageMessage = "/unstablemc <status|parity|reload>";
+        this.setPermission("unstablemc.command.admin");
     }
 
     @Override

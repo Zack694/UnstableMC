@@ -45,7 +45,7 @@ public final class UnstableMCCommand extends Command {
             return true;
         }
         if (args.length == 0) {
-            sender.sendMessage(Component.text("UnstableMC 1.21.11 — Usage: /unstablemc <status|parity|reload>", NamedTextColor.GOLD));
+            sender.sendMessage(Component.text("UnstableMC 1.21.11 — Usage: /unstablemc <status|parity|reload>", NamedTextColor.LIGHT_PURPLE));
             return true;
         }
 
@@ -95,7 +95,7 @@ public final class UnstableMCCommand extends Command {
         final long usedMb = (rt.totalMemory() - rt.freeMemory()) / (1024L * 1024L);
         final long maxMb = rt.maxMemory() / (1024L * 1024L);
 
-        sender.sendMessage(Component.text("=== UnstableMC 1.21.11 Status ===", NamedTextColor.GOLD));
+        sender.sendMessage(Component.text("=== UnstableMC 1.21.11 Status ===", NamedTextColor.LIGHT_PURPLE));
         sender.sendMessage(Component.text(String.format(
             Locale.ROOT,
             "TPS (1m/5m/15m): %.2f / %.2f / %.2f | Avg MSPT: %.2f ms",
@@ -165,7 +165,7 @@ public final class UnstableMCCommand extends Command {
             }
         }
 
-        sender.sendMessage(Component.text("=== UnstableMC Vanilla Parity Audit ===", NamedTextColor.GOLD));
+        sender.sendMessage(Component.text("=== UnstableMC Vanilla Parity Audit ===", NamedTextColor.LIGHT_PURPLE));
         if (warnings.isEmpty()) {
             sender.sendMessage(Component.text(
                 "PASS — Full Vanilla parity active across all loaded worlds (OSC MK5/MK6+, OAC, Wither Cannon, Mob Cannons ready).",

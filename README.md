@@ -1,6 +1,14 @@
-# UnstableMC (1.21.11)
+<p align="center">
+  <img src="assets/logo.png" alt="UnstableMC Logo" width="160" />
+</p>
 
-[![Build UnstableMC 1.21.11 Paperclip JAR](https://github.com/Zack694/UnstableMC/actions/workflows/build-unstablemc.yml/badge.svg)](https://github.com/Zack694/UnstableMC/actions/workflows/build-unstablemc.yml)
+<h1 align="center">UnstableMC (1.21.11)</h1>
+
+<p align="center">
+  <a href="https://github.com/Zack694/UnstableMC/actions/workflows/build-unstablemc.yml"><img src="https://github.com/Zack694/UnstableMC/actions/workflows/build-unstablemc.yml/badge.svg" alt="Build Status" /></a>
+  <img src="https://img.shields.io/badge/Minecraft-1.21.11-8B5CF6?style=flat" alt="Minecraft 1.21.11" />
+  <img src="https://img.shields.io/badge/Vanilla%20Parity-100%25-7C3AED?style=flat" alt="Vanilla Parity 100%" />
+</p>
 
 **UnstableMC** is a vanilla-parity fork of **PaperMC `ver/1.21.11`** engineered for technical Minecraft servers, high-precision redstone war machines, and smooth multiplayer performance—**without altering Vanilla mechanics or physics**.
 

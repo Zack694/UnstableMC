@@ -28,7 +28,7 @@ public final class UnstableMCBlockStateCache {
     }
 
     public static boolean isFaceFullUp(final BlockState state, final BlockGetter level, final BlockPos pos) {
-        if (!UnstableMCConfig.blockStateSupportCache || state.hasDynamicShape()) {
+        if (!UnstableMCConfig.blockStateSupportCache || state.getBlock().hasDynamicShape()) {
             return Block.isFaceFull(state.getCollisionShape(level, pos), Direction.UP);
         }
         final byte cached = TOP_FULL_FACE_CACHE.getByte(state);

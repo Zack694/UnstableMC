@@ -399,7 +399,7 @@ public class SpigotWorldConfig {
         if (SpigotConfig.version < 7) {
             this.set("max-tnt-per-tick", 100);
         }
-        this.maxTntTicksPerTick = this.getInt("max-tnt-per-tick", 100);
+        this.maxTntTicksPerTick = this.getInt("max-tnt-per-tick", 0); // UnstableMC - Unlimited vanilla TNT per tick
         this.log("Max TNT Explosions: " + this.maxTntTicksPerTick);
     }
 

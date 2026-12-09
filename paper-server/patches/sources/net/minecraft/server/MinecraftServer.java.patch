@@ -546,7 +546,7 @@
          if (flush) {
              for (ServerLevel serverLevel : this.getAllLevels()) {
                  LOGGER.info("ThreadedAnvilChunkStorage ({}): All chunks are saved", serverLevel.getChunkSource().chunkMap.getStorageName());
-@@ -653,19 +_,49 @@
+@@ -653,19 +_,50 @@
          this.stopServer();
      }
  
@@ -570,6 +570,7 @@
 +        if (!hasLoggedStop && isDebugging()) io.papermc.paper.util.TraceUtil.dumpTraceForThread("Server stopped"); // Paper - Debugging
 +        shutdownThread = Thread.currentThread(); // Paper - Improved watchdog support
 +        org.spigotmc.WatchdogThread.doStop(); // Paper - Improved watchdog support
++        dev.unstablemc.unstablemc.async.UnstableMCAsyncExecutors.shutdown(); // UnstableMC - Shutdown async pools cleanly
 +        // CraftBukkit end
          this.packetProcessor.close();
          if (this.metricsRecorder.isRecording()) {
@@ -938,11 +939,12 @@
          }
      }
  
-@@ -990,26 +_,44 @@
+@@ -990,26 +_,45 @@
      }
  
      public void tickServer(BooleanSupplier hasTimeLeft) {
 +        org.spigotmc.WatchdogThread.tick(); // Spigot
++        dev.unstablemc.unstablemc.perf.UnstableMCExplosionBuffers.onTickStart(); // UnstableMC - Reset per-tick client explosion packet cap
          long nanos = Util.getNanos();
          int i = this.pauseWhenEmptySeconds() * 20;
 +        this.removeDisabledPluginsBlockingSleep(); // Paper - API to allow/disallow tick sleeping

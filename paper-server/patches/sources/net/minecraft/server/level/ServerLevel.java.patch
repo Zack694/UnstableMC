@@ -856,8 +856,11 @@
          ParticleOptions particleOptions = serverExplosion.isSmall() ? smallExplosionParticles : largeExplosionParticles;
  
          for (ServerPlayer serverPlayer : this.players) {
-@@ -1218,6 +_,8 @@
-                 serverPlayer.connection.send(new ClientboundExplodePacket(vec3, radius, i, optional, particleOptions, explosionSound, blockParticles));
+@@ -1218,6 +_,10 @@
+-                serverPlayer.connection.send(new ClientboundExplodePacket(vec3, radius, i, optional, particleOptions, explosionSound, blockParticles));
++                if (dev.unstablemc.unstablemc.perf.UnstableMCExplosionBuffers.shouldSendExplosionPacket(serverPlayer, optional.isPresent())) { // UnstableMC - Client-only explosion packet throttle (server physics untouched)
++                    serverPlayer.connection.send(new ClientboundExplodePacket(vec3, radius, i, optional, particleOptions, explosionSound, blockParticles));
++                }
              }
          }
 +

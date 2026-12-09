@@ -266,7 +266,7 @@
              }
  
              @Override
-@@ -290,56 +_,137 @@
+@@ -290,56 +_,138 @@
      }
  
      protected void save(ServerPlayer player) {
@@ -361,6 +361,7 @@
          player.getAdvancements().stopListening();
          this.players.remove(player);
 +        this.playersByName.remove(player.getScoreboardName().toLowerCase(java.util.Locale.ROOT)); // Spigot
++        dev.unstablemc.unstablemc.protocol.UnstableMCServuxBridge.onPlayerQuit(player.getUUID()); // UnstableMC - Cleanup Servux session
          this.server.getCustomBossEvents().onPlayerDisconnect(player);
          UUID uuid = player.getUUID();
          ServerPlayer serverPlayer = this.playersByUUID.get(uuid);

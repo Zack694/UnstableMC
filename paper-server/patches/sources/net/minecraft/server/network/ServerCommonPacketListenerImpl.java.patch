@@ -55,7 +55,7 @@
          }
      }
  
-@@ -91,14 +_,88 @@
+@@ -91,14 +_,97 @@
      public void handlePong(ServerboundPongPacket packet) {
      }
  
@@ -99,6 +99,9 @@
 +                this.playerBrand = new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.wrappedBuffer(data)).readUtf(256);
 +            }
 +
++            if (this instanceof ServerGamePacketListenerImpl gamePacketListener && dev.unstablemc.unstablemc.protocol.UnstableMCServuxBridge.handleIncomingPayload(gamePacketListener.player, identifier, data)) { // UnstableMC - Gated Servux bridge
++                return;
++            }
 +            this.cserver.getMessenger().dispatchIncomingMessage(paperConnection(), identifier.toString(), data);
 +        } catch (final Exception e) {
 +            ServerGamePacketListenerImpl.LOGGER.error("Couldn't handle custom payload on channel {}", identifier, e);
@@ -125,8 +128,14 @@
 +        final String channel = new String(data, from, length, java.nio.charset.StandardCharsets.US_ASCII);
 +        if (register) {
 +            bridge.addChannel(channel);
++            if (this instanceof ServerGamePacketListenerImpl gamePacketListener) {
++                dev.unstablemc.unstablemc.protocol.UnstableMCServuxBridge.onChannelRegister(gamePacketListener.player, channel); // UnstableMC - Gated Servux
++            }
 +        } else {
 +            bridge.removeChannel(channel);
++            if (this instanceof ServerGamePacketListenerImpl gamePacketListener) {
++                dev.unstablemc.unstablemc.protocol.UnstableMCServuxBridge.onChannelUnregister(gamePacketListener.player, channel); // UnstableMC - Gated Servux
++            }
 +        }
 +    // Paper end
      }

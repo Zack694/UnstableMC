@@ -39,6 +39,7 @@ public class WatchdogThread extends ca.spottedleaf.moonrise.common.util.TickThre
     public static void doStart(int timeoutTime, boolean restart) {
         if (WatchdogThread.instance == null) {
             if (timeoutTime <= 0) timeoutTime = 300;
+            timeoutTime = Math.max(timeoutTime, dev.unstablemc.unstablemc.UnstableMCConfig.watchdogSpikeGraceSeconds); // UnstableMC - Artillery spike grace period
             WatchdogThread.instance = new WatchdogThread(timeoutTime * 1000L, restart);
             WatchdogThread.instance.start();
         } else {

@@ -10,10 +10,12 @@ import org.bukkit.configuration.file.YamlConfiguration;
  * UnstableMC configuration (`config/unstablemc.yml`).
  *
  * Every option listed here is directly wired into active server execution paths.
- * All vanilla-parity fixes and safe optimizations are enabled by default;
- * Servux / Litematica protocol support defaults to false (opt-in).
+ * Core Vanilla-parity fixes and safe zero-alloc optimizations are enabled by default;
+ * high-velocity anti-rubberband, LeavesMC-style optional vanilla restorations, and
+ * Servux / Litematica protocol support default to false (opt-in).
  */
 public final class UnstableMCConfig {
+
     private static final Logger LOGGER = Logger.getLogger("UnstableMC");
     private static File configFile;
     private static YamlConfiguration config;
@@ -40,7 +42,20 @@ public final class UnstableMCConfig {
     public static volatile boolean zeroAllocInactiveProfiler = true;
     public static volatile boolean compactNbtInitialCapacity = true;
 
-    // 4. Gated Servux / Litematica Protocol Support (OFF by default)
+    // 4. High-Velocity / Hard-Knockback Movement Anti-Rubberband (OFF by default)
+    public static volatile boolean disableVanillaRubberband = false;
+
+    // 5. LeavesMC-Style Optional Vanilla Restorations (ALL OFF by default)
+    public static volatile boolean allowHopperChunkLoading = false;
+    public static volatile boolean allowVoidTrading = false;
+    public static volatile boolean legacyRailStateUpdates = false;
+    public static volatile boolean allowEntityAabbDesync = false;
+    public static volatile boolean vanillaBoatWaterSetPos = false;
+    public static volatile boolean allowInvulnerableEndCrystals = false;
+    public static volatile boolean allowBeaconSecondaryExploit = false;
+    public static volatile boolean instantBlockUpdaterReintroduced = false;
+
+    // 6. Gated Servux / Litematica Protocol Support (OFF by default)
     public static volatile boolean servuxEnabled = false;
     public static volatile boolean servuxStrictNativeProtocolOnly = true;
     public static volatile boolean servuxEnableLitematicaEasyPlace = true;
@@ -69,17 +84,17 @@ public final class UnstableMCConfig {
         if (configFile.getParentFile() != null && !configFile.getParentFile().exists()) {
             configFile.getParentFile().mkdirs();
         }
-
         config = YamlConfiguration.loadConfiguration(configFile);
         config.options().header(
             "UnstableMC 1.21.11 Configuration\n" +
-            "All vanilla-parity fixes and safe optimizations are enabled by default.\n" +
-            "Only Servux / Litematica protocol support defaults to false (opt-in).\n" +
-            "Use '/unstablemc reload' to reload safe runtime settings without restarting."
+            "Core vanilla-parity fixes and safe optimizations are enabled by default.\n" +
+            "High-velocity anti-rubberband (movement.*), LeavesMC-style vanilla restorations (vanilla-restorations.*),\n" +
+            "and Servux / Litematica protocol support (servux.enabled) default to false (opt-in).\n" +
+            "Use '/unstablemc reload' to reload live or '/unstablemc apply-parity' to update existing Paper/Spigot configs."
         );
 
-        setDefault("config-version", 2);
-        config.set("config-version", 2);
+        setDefault("config-version", 3);
+        config.set("config-version", 3);
 
         // Vanilla parity
         disableEntityActivationRange = getBoolean("vanilla-parity.disable-entity-activation-range", true);
@@ -101,6 +116,19 @@ public final class UnstableMCConfig {
         lazyEntityEffectBuffers = getBoolean("performance.lazy-entity-effect-buffers", true);
         zeroAllocInactiveProfiler = getBoolean("performance.zero-alloc-inactive-profiler", true);
         compactNbtInitialCapacity = getBoolean("performance.compact-nbt-initial-capacity", true);
+
+        // High-velocity / hard-knockback anti-rubberband (OFF by default)
+        disableVanillaRubberband = getBoolean("movement.disable-vanilla-rubberband", false);
+
+        // LeavesMC-style optional vanilla restorations (ALL OFF by default)
+        allowHopperChunkLoading = getBoolean("vanilla-restorations.allow-hopper-chunk-loading", false);
+        allowVoidTrading = getBoolean("vanilla-restorations.allow-void-trading", false);
+        legacyRailStateUpdates = getBoolean("vanilla-restorations.legacy-rail-state-updates", false);
+        allowEntityAabbDesync = getBoolean("vanilla-restorations.allow-entity-aabb-desync", false);
+        vanillaBoatWaterSetPos = getBoolean("vanilla-restorations.vanilla-boat-water-setpos", false);
+        allowInvulnerableEndCrystals = getBoolean("vanilla-restorations.allow-invulnerable-end-crystals", false);
+        allowBeaconSecondaryExploit = getBoolean("vanilla-restorations.allow-beacon-secondary-exploit", false);
+        instantBlockUpdaterReintroduced = getBoolean("vanilla-restorations.instant-block-updater-reintroduced", false);
 
         // Servux / Litematica (OFF by default)
         servuxEnabled = getBoolean("servux.enabled", false);
@@ -126,16 +154,61 @@ public final class UnstableMCConfig {
         removeLegacyKey("performance.async-mobcap-counting");
         removeLegacyKey("performance.lz4-region-compression-default");
 
+        save();
+
+        LOGGER.info("Loaded UnstableMC config (vanilla-parity=ON, fast-wire=" + fastWirePowerLookup
+            + ", zero-alloc-fluids=" + zeroAllocFluidPushChecks
+            + ", hopper-fastpath=" + smartHopperFastPath
+            + ", anti-rubberband=" + (disableVanillaRubberband ? "ON" : "OFF")
+            + ", restorations=" + getActiveRestorationCount() + "/8"
+            + ", servux=" + (servuxEnabled ? "ON" : "OFF") + ")");
+    }
+
+    public static int getActiveRestorationCount() {
+        int count = 0;
+        if (allowHopperChunkLoading) count++;
+        if (allowVoidTrading) count++;
+        if (legacyRailStateUpdates) count++;
+        if (allowEntityAabbDesync) count++;
+        if (vanillaBoatWaterSetPos) count++;
+        if (allowInvulnerableEndCrystals) count++;
+        if (allowBeaconSecondaryExploit) count++;
+        if (instantBlockUpdaterReintroduced) count++;
+        return count;
+    }
+
+    public static synchronized int applyVanillaParityDefaultsAndSave() {
+        int changed = 0;
+        if (!disableEntityActivationRange || !config.getBoolean("vanilla-parity.disable-entity-activation-range", false)) {
+            disableEntityActivationRange = true;
+            config.set("vanilla-parity.disable-entity-activation-range", true);
+            changed++;
+        }
+        if (!fixMoonriseDelayedChunkUnload || !config.getBoolean("vanilla-parity.fix-moonrise-delayed-chunk-unload", false)) {
+            fixMoonriseDelayedChunkUnload = true;
+            config.set("vanilla-parity.fix-moonrise-delayed-chunk-unload", true);
+            changed++;
+        }
+        if (!unlimitedTntPerTick || !config.getBoolean("vanilla-parity.unlimited-tnt-per-tick", false)) {
+            unlimitedTntPerTick = true;
+            config.set("vanilla-parity.unlimited-tnt-per-tick", true);
+            changed++;
+        }
+        if (changed > 0) {
+            save();
+        }
+        return changed;
+    }
+
+    private static void save() {
+        if (configFile == null || config == null) {
+            return;
+        }
         try {
             config.save(configFile);
         } catch (final IOException ex) {
             LOGGER.log(Level.SEVERE, "Failed to save config/unstablemc.yml", ex);
         }
-
-        LOGGER.info("Loaded UnstableMC config (vanilla-parity=ON, fast-wire=" + fastWirePowerLookup
-            + ", zero-alloc-fluids=" + zeroAllocFluidPushChecks
-            + ", hopper-fastpath=" + smartHopperFastPath
-            + ", servux=" + (servuxEnabled ? "ON" : "OFF") + ")");
     }
 
     private static void removeLegacyKey(final String path) {

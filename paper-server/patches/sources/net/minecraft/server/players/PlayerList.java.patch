@@ -333,7 +333,7 @@
 -                rootVehicle.getPassengersAndSelf().forEach(entity -> entity.setRemoved(Entity.RemovalReason.UNLOADED_WITH_PLAYER));
 +                rootVehicle.getPassengersAndSelf().forEach(entity -> {
 +                    // Paper start - Fix villager boat exploit
-+                    if (entity instanceof net.minecraft.world.entity.npc.villager.AbstractVillager villager) {
++                    if (!dev.unstablemc.unstablemc.UnstableMCConfig.allowVoidTrading && entity instanceof net.minecraft.world.entity.npc.villager.AbstractVillager villager) { // UnstableMC - Optional void trading restoration
 +                        final net.minecraft.world.entity.player.Player human = villager.getTradingPlayer();
 +                        if (human != null) {
 +                            villager.setTradingPlayer(null);

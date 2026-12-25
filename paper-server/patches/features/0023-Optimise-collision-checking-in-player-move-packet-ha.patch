@@ -20,8 +20,9 @@ index 214613e9422606b7b1f37716fc060db63c38849a..e158d614abed8d16e80192c0c9abd853
 @@ -635,12 +636,21 @@ public class ServerGamePacketListenerImpl
                  d7 = d3 * d3 + d4 * d4 + d5 * d5;
                  boolean flag1 = false;
-                 if (d7 > org.spigotmc.SpigotConfig.movedWronglyThreshold) { // Spigot
+-                if (d7 > org.spigotmc.SpigotConfig.movedWronglyThreshold) { // Spigot
 -                    flag1 = true;
++                if (!dev.unstablemc.unstablemc.UnstableMCConfig.disableVanillaRubberband && d7 > org.spigotmc.SpigotConfig.movedWronglyThreshold) { // Spigot // UnstableMC - Optional anti-rubberband bypass
 +                    flag1 = true; // Paper - diff on change, this should be moved wrongly
                      LOGGER.warn("{} (vehicle of {}) moved wrongly! {}", rootVehicle.getPlainTextName(), this.player.getPlainTextName(), Math.sqrt(d7));
                  }

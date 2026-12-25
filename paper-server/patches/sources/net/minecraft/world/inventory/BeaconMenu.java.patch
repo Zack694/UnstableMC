@@ -73,7 +73,7 @@
  
      public void updateEffects(Optional<Holder<MobEffect>> primaryEffect, Optional<Holder<MobEffect>> secondaryEffect) {
 +        // Paper start - fix MC-174630 - validate secondary power
-+        if (secondaryEffect.isPresent() && secondaryEffect.get() != net.minecraft.world.effect.MobEffects.REGENERATION && (primaryEffect.isPresent() && secondaryEffect.get() != primaryEffect.get())) {
++        if (!dev.unstablemc.unstablemc.UnstableMCConfig.allowBeaconSecondaryExploit && secondaryEffect.isPresent() && secondaryEffect.get() != net.minecraft.world.effect.MobEffects.REGENERATION && (primaryEffect.isPresent() && secondaryEffect.get() != primaryEffect.get())) { // UnstableMC - Optional MC-174630 beacon secondary restoration
 +            secondaryEffect = Optional.empty();
 +        }
 +        // Paper end

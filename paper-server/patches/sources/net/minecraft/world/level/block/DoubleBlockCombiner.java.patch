@@ -6,7 +6,7 @@
                  BlockPos blockPos = pos.relative(directionGetter.apply(state));
 -                BlockState blockState = level.getBlockState(blockPos);
 +                // Paper start - Don't load Chunks from Hoppers and other things
-+                BlockState blockState = level.getBlockStateIfLoaded(blockPos);
++                BlockState blockState = dev.unstablemc.unstablemc.UnstableMCConfig.allowHopperChunkLoading ? level.getBlockState(blockPos) : level.getBlockStateIfLoaded(blockPos); // UnstableMC - Optional hopper/double-chest chunk loading
 +                if (blockState == null) {
 +                    return new DoubleBlockCombiner.NeighborCombineResult.Single<>(blockEntity);
 +                }

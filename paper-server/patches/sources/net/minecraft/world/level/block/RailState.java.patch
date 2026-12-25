@@ -6,7 +6,7 @@
  
 +    // Paper start - Fix some rails connecting improperly
 +    public boolean isValid() {
-+        return this.level.getBlockState(this.pos).getBlock() == this.state.getBlock();
++        return dev.unstablemc.unstablemc.UnstableMCConfig.legacyRailStateUpdates || this.level.getBlockState(this.pos).getBlock() == this.state.getBlock(); // UnstableMC - Optional legacy rail state updates
 +    }
 +    // Paper end - Fix some rails connecting improperly
 +
@@ -47,6 +47,6 @@
  
      public BlockState getState() {
 -        return this.state;
-+        return this.level.getBlockState(this.pos); // Paper - Fix some rails connecting improperly
++        return dev.unstablemc.unstablemc.UnstableMCConfig.legacyRailStateUpdates ? this.state : this.level.getBlockState(this.pos); // Paper - Fix some rails connecting improperly // UnstableMC - Optional legacy rail state updates
      }
  }

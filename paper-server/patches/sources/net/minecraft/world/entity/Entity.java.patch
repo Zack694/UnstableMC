@@ -1773,7 +1773,7 @@
 +        }
 +        // Paper start - Block invalid positions and bounding box; don't allow desync of pos and AABB
 +        // hanging has its own special logic
-+        if (!(this instanceof net.minecraft.world.entity.decoration.HangingEntity) && (forceBoundingBoxUpdate || this.position.x != x || this.position.y != y || this.position.z != z)) {
++        if (!dev.unstablemc.unstablemc.UnstableMCConfig.allowEntityAabbDesync && !(this instanceof net.minecraft.world.entity.decoration.HangingEntity) && (forceBoundingBoxUpdate || this.position.x != x || this.position.y != y || this.position.z != z)) { // UnstableMC - Optional entity AABB desync restoration
 +            this.setBoundingBox(this.makeBoundingBox());
 +        }
 +        // Paper end - Block invalid positions and bounding box

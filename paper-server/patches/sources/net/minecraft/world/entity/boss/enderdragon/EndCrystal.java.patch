@@ -21,7 +21,7 @@
 +        }
 +
 +        // Paper start - Fix invulnerable end crystals
-+        if (this.level().paperConfig().unsupportedSettings.fixInvulnerableEndCrystalExploit && this.generatedByDragonFight && this.isInvulnerable()) {
++        if (!dev.unstablemc.unstablemc.UnstableMCConfig.allowInvulnerableEndCrystals && this.level().paperConfig().unsupportedSettings.fixInvulnerableEndCrystalExploit && this.generatedByDragonFight && this.isInvulnerable()) { // UnstableMC - Optional invulnerable end crystals
 +            if (!java.util.Objects.equals(((ServerLevel) this.level()).uuid, this.originWorld)
 +                || ((ServerLevel) this.level()).getDragonFight() == null
 +                || ((ServerLevel) this.level()).getDragonFight().respawnStage == null

@@ -4,7 +4,7 @@
          state = this.updateDir(level, pos, state, true);
          if (this.isStraight) {
              level.neighborChanged(state, pos, this, null, movedByPiston);
-+            state = level.getBlockState(pos); // Paper - Fix some rails connecting improperly
++            if (!dev.unstablemc.unstablemc.UnstableMCConfig.legacyRailStateUpdates) state = level.getBlockState(pos); // Paper - Fix some rails connecting improperly // UnstableMC - Optional legacy rail state updates
          }
  
          return state;

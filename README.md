@@ -49,6 +49,7 @@ Built from the ground up so **Cubicmetre Orbital Strike Cannons (MK5/MK6+)**, **
 | --- | --- |
 | `/unstablemc status` | Live 1m/5m/15m TPS, average MSPT, exact counts of Primed TNT, Arrows, Wither Skulls, Ender Pearls, Items, and Living Mobs, plus JVM heap, 27 zero-alloc event fast-paths, and wire/fluid/hopper optimization counters. |
 | `/unstablemc parity` | Audits live Paper, Spigot, and UnstableMC settings across every loaded world and flags anything that breaks vanilla contraptions. |
+| `/unstablemc apply-parity` | Updates existing `paper-global.yml`, `paper-world-defaults.yml`, per-world `paper-world.yml`, `spigot.yml`, and `unstablemc.yml` to full Vanilla parity and live-reloads (no restart needed). |
 | `/unstablemc reload` | Live-reloads `config/unstablemc.yml` without restarting the server. |
 
 ---

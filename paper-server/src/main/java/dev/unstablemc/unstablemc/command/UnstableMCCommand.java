@@ -126,7 +126,7 @@ public final class UnstableMCCommand extends Command {
             NamedTextColor.YELLOW
         ));
         sender.sendMessage(Component.text(
-            "Events: " + UnstableMCEventFastPath.getBypassedEventCount() + "/" + UnstableMCEventFastPath.TOTAL_TRACKED_EVENTS + " zero-alloc"
+            "Events: " + UnstableMCEventFastPath.getBypassedCount() + "/" + UnstableMCEventFastPath.getTotalCount() + " zero-alloc"
                 + " | Wire: " + onOff(UnstableMCConfig.fastWirePowerLookup)
                 + " | Fluids: " + onOff(UnstableMCConfig.zeroAllocFluidPushChecks)
                 + " | Hopper: " + onOff(UnstableMCConfig.smartHopperFastPath),
